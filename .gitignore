@@ -490,3 +490,7 @@ $RECYCLE.BIN/
 # Frontend dependencies and build output
 node_modules/
 .next/
+
+#tracker
+tracker/node_modules/
+tracker/dist/

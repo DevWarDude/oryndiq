@@ -19,6 +19,7 @@ public static class EventEndpointExtensions
 
         group.MapPost("/", IngestEventEndpoint.HandleAsync)
             .AllowAnonymous()
+            .RequireCors("TrackerDevelopment")
             .RequireRateLimiting(
                 EventIngestionRateLimitPolicy.Name)
             .WithMetadata(
