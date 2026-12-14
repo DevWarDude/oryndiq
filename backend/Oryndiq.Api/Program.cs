@@ -1,9 +1,21 @@
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Oryndiq.Api.Features.Auth;
+using Oryndiq.Api.Features.Auth.Security;
+using Oryndiq.Api.Infrastructure.ErrorHandling;
 using Oryndiq.Api.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+builder.Services.Configure<RouteHandlerOptions>(options =>
+{
+    options.ThrowOnBadRequest = true;
+});
 
 var connectionString = builder.Configuration
     .GetConnectionString("OryndiqDatabase")
@@ -14,12 +26,24 @@ var connectionString = builder.Configuration
 builder.Services.AddDbContext<OryndiqDbContext>(options =>
     options.UseNpgsql(connectionString));
 
+builder.Services.AddOryndiqAuth(builder.Environment);
+builder.Services.AddAuthRateLimiting();
+
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+
+
+
+app.UseRouting();
+app.UseAuthentication();
+app.UseRateLimiter();
+app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new
 {
@@ -49,4 +73,7 @@ app.MapGet("/health/ready", async (
     });
 });
 
+app.MapAuthEndpoints();
+
 app.Run();
+public partial class Program { }
