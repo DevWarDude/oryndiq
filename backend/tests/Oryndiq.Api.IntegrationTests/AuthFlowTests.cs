@@ -332,8 +332,8 @@ public sealed class AuthFlowTests
 
         // 6. Extract the password reset token
         var resetEmail = Assert.Single(
-            emailSender.Messages.Where(message =>
-                message.Subject == "Reset your Oryndiq password"));
+        emailSender.Messages,
+        message => message.Subject == "Reset your Oryndiq password");
 
         Assert.Equal(email, resetEmail.Recipient);
         Assert.Equal(2, emailSender.Messages.Count);

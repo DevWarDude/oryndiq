@@ -4,6 +4,7 @@ using Oryndiq.Api.Features.Auth;
 using Oryndiq.Api.Features.Auth.Security;
 using Oryndiq.Api.Infrastructure.ErrorHandling;
 using Oryndiq.Api.Infrastructure.Persistence;
+using Oryndiq.Api.Features.Sites;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -74,6 +75,8 @@ app.MapGet("/health/ready", async (
 });
 
 app.MapAuthEndpoints();
+app.MapSiteEndpoints();
 
 app.Run();
+
 public partial class Program { }
