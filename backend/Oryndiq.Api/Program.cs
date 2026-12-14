@@ -39,7 +39,21 @@ builder.Services.AddRateLimiter(options =>
         EventIngestionRateLimitPolicy.Name);
 });
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("TrackerDevelopment", policy =>
+    {
+        policy.WithOrigins(
+                "http://localhost:5500",
+                "http://127.0.0.1:5500")
+            .WithMethods("POST")
+            .WithHeaders("Content-Type", "Accept", "Origin")
+            .WithExposedHeaders("Retry-After");
+    });
+});
+
 var app = builder.Build();
+
 
 app.UseExceptionHandler();
 
@@ -51,8 +65,13 @@ if (app.Environment.IsDevelopment())
 
 
 app.UseRouting();
+
+app.UseCors();
+
 app.UseAuthentication();
+
 app.UseRateLimiter();
+
 app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new
@@ -87,7 +106,36 @@ app.MapAuthEndpoints();
 app.MapSiteEndpoints();
 app.MapEventEndpoints();
 
-app.Run();
+if (app.Environment.IsDevelopment())
+{
+    var trackerPath = Path.GetFullPath(
+        Path.Combine(
+            app.Environment.ContentRootPath,
+            "..",
+            "..",
+            "tracker",
+            "dist",
+            "tracker.js"));
+
+    app.MapGet("/tracker.js", IResult (HttpContext context) =>
+    {
+        context.Response.Headers.CacheControl = "no-store";
+
+        if (!File.Exists(trackerPath))
+        {
+            return Results.NotFound(new
+            {
+                Message = "Tracking SDK has not been built."
+            });
+        }
+
+        return Results.File(
+            trackerPath,
+            contentType: "text/javascript; charset=utf-8");
+    })
+    .AllowAnonymous()
+    .ExcludeFromDescription();
+}
 
 app.Run();
 
