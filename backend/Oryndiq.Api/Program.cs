@@ -5,6 +5,9 @@ using Oryndiq.Api.Features.Auth.Security;
 using Oryndiq.Api.Infrastructure.ErrorHandling;
 using Oryndiq.Api.Infrastructure.Persistence;
 using Oryndiq.Api.Features.Sites;
+using Oryndiq.Api.Features.Events;
+using Microsoft.AspNetCore.RateLimiting;
+using Oryndiq.Api.Features.Events.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +32,12 @@ builder.Services.AddDbContext<OryndiqDbContext>(options =>
 
 builder.Services.AddOryndiqAuth(builder.Environment);
 builder.Services.AddAuthRateLimiting();
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy<string, EventIngestionRateLimitPolicy>(
+        EventIngestionRateLimitPolicy.Name);
+});
 
 var app = builder.Build();
 
@@ -76,6 +85,9 @@ app.MapGet("/health/ready", async (
 
 app.MapAuthEndpoints();
 app.MapSiteEndpoints();
+app.MapEventEndpoints();
+
+app.Run();
 
 app.Run();
 
