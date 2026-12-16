@@ -8,6 +8,7 @@ using Oryndiq.Api.Features.Sites;
 using Oryndiq.Api.Features.Events;
 using Microsoft.AspNetCore.RateLimiting;
 using Oryndiq.Api.Features.Events.Security;
+using Oryndiq.Api.Features.Analytics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -105,6 +106,7 @@ app.MapGet("/health/ready", async (
 app.MapAuthEndpoints();
 app.MapSiteEndpoints();
 app.MapEventEndpoints();
+app.MapAnalyticsEndpoints();
 
 if (app.Environment.IsDevelopment())
 {
