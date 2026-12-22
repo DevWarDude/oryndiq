@@ -1,16 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/shared/form-field";
 
-function ControlsPanel({ theme }: { theme: "light" | "dark" }) {
+function ControlsPanel() {
   return (
     <section
-      data-theme={theme}
-      aria-label={`${theme} component preview`}
+      aria-label="Component design preview"
       className="min-w-0 rounded-panel border border-border bg-card p-5 text-foreground sm:p-6"
     >
       <div className="mb-6">
         <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-          {theme} appearance
+          Oryndiq components
         </p>
 
         <h3 className="mt-2 text-lg font-bold tracking-tight">
@@ -51,7 +50,7 @@ function ControlsPanel({ theme }: { theme: "light" | "dark" }) {
           <p className="text-sm font-semibold">Form controls</p>
 
           <FormField
-            id={`${theme}-website`}
+            id="preview-website"
             label="Website name"
             placeholder="My website"
             description="A recognizable name for your website."
@@ -60,7 +59,7 @@ function ControlsPanel({ theme }: { theme: "light" | "dark" }) {
           />
 
           <FormField
-            id={`${theme}-email`}
+            id="preview-email"
             label="Email address"
             type="email"
             defaultValue="invalid-email"
@@ -69,7 +68,7 @@ function ControlsPanel({ theme }: { theme: "light" | "dark" }) {
           />
 
           <FormField
-            id={`${theme}-identifier`}
+            id="preview-identifier"
             label="Tracking identifier"
             defaultValue="site-preview"
             description="This identifier cannot be edited."
@@ -95,13 +94,12 @@ export function ControlsPreview() {
         </h2>
 
         <p className="mt-2 text-sm text-muted-foreground">
-          Consistent interactions across both appearances.
+          Consistent interactions across the application.
         </p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ControlsPanel theme="light" />
-        <ControlsPanel theme="dark" />
+      <div className="grid gap-6">
+        <ControlsPanel />
       </div>
     </section>
   );

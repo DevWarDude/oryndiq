@@ -47,18 +47,17 @@ const sources = [
   { name: "linkedin.com", views: "112" },
 ];
 
-function DashboardPreview({ theme }: { theme: "light" | "dark" }) {
+function DashboardPreview() {
   return (
     <section
-      data-theme={theme}
       className="min-w-0 overflow-hidden rounded-panel border border-line bg-canvas text-ink"
-      aria-label={`${theme} theme preview`}
+      aria-label="Dashboard design preview"
     >
       <header className="flex items-center justify-between border-b border-line bg-surface px-5 py-4">
         <BrandLogo />
 
         <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-          {theme} mode
+          Dashboard preview
         </span>
       </header>
 
@@ -182,9 +181,8 @@ export default function DesignPreviewPage() {
         </p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <DashboardPreview theme="light" />
-        <DashboardPreview theme="dark" />
+      <div className="grid gap-6">
+        <DashboardPreview />
       </div>
       <ControlsPreview />
       <InteractionsPreview />

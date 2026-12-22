@@ -59,7 +59,7 @@ export function InteractionsPreview() {
                 <DialogTitle>Website preferences</DialogTitle>
 
                 <DialogDescription>
-                  This is a preview of Oryndiq's dialog component. No website
+                  This is a preview of Oryndiq`s dialog component. No website
                   data will be changed.
                 </DialogDescription>
 
