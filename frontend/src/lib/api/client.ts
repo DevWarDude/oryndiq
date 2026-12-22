@@ -1,26 +1,13 @@
+import { ApiError, toApiHttpError } from "./errors";
+
+export { ApiError, getApiErrorMessage } from "./errors";
+
+export type { ApiErrorKind, ApiHttpErrorCode } from "./errors";
+
 export type ApiPath =
   `/api/auth/${string}` | "/api/sites" | `/api/sites/${string}`;
 
 export type ApiQuery = Record<string, string | number | boolean | undefined>;
-
-export type ApiErrorKind = "http" | "network" | "invalid-response";
-
-export class ApiError extends Error {
-  readonly kind: ApiErrorKind;
-  readonly status: number | null;
-
-  constructor(
-    message: string,
-    kind: ApiErrorKind,
-    status: number | null = null,
-  ) {
-    super(message);
-
-    this.name = "ApiError";
-    this.kind = kind;
-    this.status = status;
-  }
-}
 
 type ApiRequestOptions<T> = {
   query?: ApiQuery;
@@ -106,11 +93,7 @@ async function sendRequest(
   }
 
   if (!response.ok) {
-    throw new ApiError(
-      "The API request was unsuccessful.",
-      "http",
-      response.status,
-    );
+    throw await toApiHttpError(response, url, method, signal);
   }
 
   return response;
