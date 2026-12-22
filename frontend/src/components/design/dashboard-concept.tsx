@@ -1,3 +1,7 @@
+import {
+  DashboardShell,
+  type DashboardNavigationGroup,
+} from "@/components/layout/dashboard-shell";
 import Link from "next/link";
 
 import {
@@ -6,7 +10,6 @@ import {
   ArrowUpRight,
   CalendarDays,
   ChartLine,
-  ChevronRight,
   Clock,
   Code,
   Eye,
@@ -17,57 +20,33 @@ import {
   Settings,
 } from "lucide-react";
 
-import { BrandLogo } from "@/components/brand/brand-logo";
-import { ThemeSwitcher } from "@/components/theme/theme-switcher";
-import { cn } from "@/lib/utils";
-
-const navigation = [
+const navigation: DashboardNavigationGroup[] = [
   {
     label: "Workspace",
     items: [
       {
         label: "Overview",
         icon: LayoutDashboard,
+        href: "#overview",
         active: true,
       },
-      {
-        label: "Websites",
-        icon: Globe,
-      },
+      { label: "Websites", icon: Globe },
     ],
   },
   {
     label: "Analytics",
     items: [
-      {
-        label: "Traffic",
-        icon: ChartLine,
-      },
-      {
-        label: "Pages",
-        icon: FileText,
-      },
-      {
-        label: "Sources",
-        icon: ArrowUpRight,
-      },
-      {
-        label: "Events",
-        icon: MousePointerClick,
-      },
+      { label: "Traffic", icon: ChartLine, href: "#traffic" },
+      { label: "Pages", icon: FileText, href: "#pages" },
+      { label: "Sources", icon: ArrowUpRight, href: "#sources" },
+      { label: "Events", icon: MousePointerClick },
     ],
   },
   {
     label: "Settings",
     items: [
-      {
-        label: "Installation",
-        icon: Code,
-      },
-      {
-        label: "Settings",
-        icon: Settings,
-      },
+      { label: "Installation", icon: Code },
+      { label: "Settings", icon: Settings },
     ],
   },
 ];
@@ -121,72 +100,6 @@ const sources = [
   { name: "reddit.com", value: 38 },
 ];
 
-function Sidebar() {
-  return (
-    <aside className="hidden border-r border-border bg-card lg:flex lg:flex-col">
-      <div className="px-6 py-6">
-        <BrandLogo />
-      </div>
-
-      <div className="mx-4 mb-7 rounded-panel border border-border bg-background p-3">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
-            <Globe className="size-4" aria-hidden="true" />
-          </div>
-
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold">Personal workspace</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">example.com</p>
-          </div>
-        </div>
-      </div>
-
-      <div
-        aria-label="Proposed dashboard navigation"
-        className="flex-1 space-y-7 px-3"
-      >
-        {navigation.map((group) => (
-          <div key={group.label}>
-            <p className="mb-2 px-3 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-              {group.label}
-            </p>
-
-            <ul className="space-y-1">
-              {group.items.map((item) => (
-                <li
-                  key={item.label}
-                  className={cn(
-                    "flex min-h-10 items-center gap-3 rounded-md px-3 text-[13px] font-semibold",
-                    "text-muted-foreground",
-                    "active" in item && item.active && "bg-accent text-primary",
-                  )}
-                >
-                  <item.icon className="size-4 shrink-0" aria-hidden="true" />
-
-                  {item.label}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-10 border-t border-border p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-primary">
-            O
-          </div>
-
-          <div>
-            <p className="text-sm font-bold">Workspace</p>
-            <p className="text-xs text-muted-foreground">Design preview</p>
-          </div>
-        </div>
-      </div>
-    </aside>
-  );
-}
-
 function MetricGrid() {
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-border bg-border md:grid-cols-4">
@@ -231,7 +144,10 @@ function TrafficChart() {
   const area = `${line} L ${width} ${height} L 0 ${height} Z`;
 
   return (
-    <section className="rounded-panel border border-border bg-card">
+    <section
+      id="traffic"
+      className="scroll-mt-24 rounded-panel border border-border bg-card"
+    >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border p-5 sm:p-6">
         <div>
           <h2 className="text-base font-bold tracking-tight">
@@ -320,6 +236,7 @@ function TrafficChart() {
 }
 
 type RankedPanelProps = {
+  id: string;
   title: string;
   description: string;
   column: string;
@@ -331,6 +248,7 @@ type RankedPanelProps = {
 };
 
 function RankedPanel({
+  id,
   title,
   description,
   column,
@@ -340,7 +258,10 @@ function RankedPanel({
   const maximum = Math.max(1, ...items.map((item) => item.value));
 
   return (
-    <section className="min-w-0 overflow-hidden rounded-panel border border-border bg-card">
+    <section
+      id={id}
+      className="min-w-0 scroll-mt-24 overflow-hidden rounded-panel border border-border bg-card"
+    >
       <header className="border-b border-border p-5">
         <h2 className="text-sm font-bold">{title}</h2>
 
@@ -396,103 +317,89 @@ function RankedPanel({
 
 export function DashboardConcept() {
   return (
-    <div className="grid min-h-screen bg-background text-foreground lg:grid-cols-[224px_minmax(0,1fr)]">
-      <Sidebar />
+    <DashboardShell
+      navigation={navigation}
+      websiteName="example.com"
+      footerLabel="Design preview"
+    >
+      <main
+        id="overview"
+        className="scroll-mt-24 mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 sm:py-8 xl:px-8"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/design-preview"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            Design system
+          </Link>
 
-      <div className="min-w-0">
-        <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 sm:px-6">
-          <div className="lg:hidden">
-            <BrandLogo />
+          <span className="rounded-full border border-border bg-card px-3 py-1.5 font-mono text-[10px] text-muted-foreground">
+            DESIGN PREVIEW
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+              <Globe className="size-3.5" aria-hidden="true" />
+              example.com
+            </p>
+
+            <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.045em]">
+              Overview
+            </h1>
+
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Understand how people interact with your website.
+            </p>
           </div>
 
-          <div className="hidden items-center gap-2 text-xs lg:flex">
-            <span className="text-muted-foreground">Workspace</span>
-
-            <ChevronRight
-              className="size-3 text-muted-foreground"
+          <div className="flex items-center gap-3 rounded-panel border border-border bg-card px-3 py-2.5">
+            <CalendarDays
+              className="size-4 text-muted-foreground"
               aria-hidden="true"
             />
 
-            <span className="font-semibold">example.com</span>
-          </div>
-
-          <ThemeSwitcher />
-        </header>
-
-        <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 sm:py-8 xl:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link
-              href="/design-preview"
-              className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="size-3.5" aria-hidden="true" />
-              Design system
-            </Link>
-
-            <span className="rounded-full border border-border bg-card px-3 py-1.5 font-mono text-[10px] text-muted-foreground">
-              DESIGN PREVIEW
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-                <Globe className="size-3.5" aria-hidden="true" />
-                example.com
-              </p>
-
-              <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.045em]">
-                Overview
-              </h1>
-
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Understand how people interact with your website.
+              <p className="text-xs font-bold">Last 7 days</p>
+              <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                Dec 14 - 20, 2026
               </p>
             </div>
-
-            <div className="flex items-center gap-3 rounded-panel border border-border bg-card px-3 py-2.5">
-              <CalendarDays
-                className="size-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-
-              <div>
-                <p className="text-xs font-bold">Last 7 days</p>
-                <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-                  Dec 14 - 20, 2026
-                </p>
-              </div>
-            </div>
           </div>
+        </div>
 
-          <MetricGrid />
+        <MetricGrid />
 
-          <TrafficChart />
+        <TrafficChart />
 
-          <div className="grid gap-5 xl:grid-cols-2">
-            <RankedPanel
-              title="Popular pages"
-              description="Your most viewed website pages."
-              column="Page"
-              valueLabel="Pageviews"
-              items={pages}
-            />
+        <div className="grid gap-5 xl:grid-cols-2">
+          <RankedPanel
+            id="pages"
+            title="Popular pages"
+            description="Your most viewed website pages."
+            column="Page"
+            valueLabel="Pageviews"
+            items={pages}
+          />
 
-            <RankedPanel
-              title="Traffic sources"
-              description="External websites referring visitors to your site."
-              column="Source"
-              valueLabel="Pageviews"
-              items={sources}
-            />
-          </div>
+          <RankedPanel
+            id="sources"
+            title="Traffic sources"
+            description="External websites referring visitors to your site."
+            column="Source"
+            valueLabel="Pageviews"
+            items={sources}
+          />
+        </div>
 
-          <footer className="border-t border-border py-4 text-xs leading-relaxed text-muted-foreground">
-            Illustrative data for visual evaluation. No live analytics are
-            connected to this preview.
-          </footer>
-        </main>
-      </div>
-    </div>
+        <footer className="border-t border-border py-4 text-xs leading-relaxed text-muted-foreground">
+          Illustrative data for visual evaluation. No live analytics are
+          connected to this preview.
+        </footer>
+      </main>
+    </DashboardShell>
   );
 }
