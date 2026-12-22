@@ -1,3 +1,4 @@
+import { QueryProvider } from "@/providers/query-provider";
 import { Toaster } from "@/components/ui/sonner";
 import type { Metadata } from "next";
 import { Manrope, IBM_Plex_Mono } from "next/font/google";
@@ -37,8 +38,10 @@ export default function RootLayout({
         className={`${manrope.variable} ${ibmPlexMono.variable} antialiased`}
       >
         <ThemeProvider>
-          {children}
-          <Toaster />
+          <QueryProvider>
+            {children}
+            <Toaster />
+          </QueryProvider>
         </ThemeProvider>
       </body>
     </html>

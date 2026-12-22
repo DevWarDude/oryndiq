@@ -7,9 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:api": "tsx --test tests/api-*.test.mjs"
+    "test:api": "tsx --test tests/api-*.test.mjs",
+    "test:query": "tsx --test tests/query-client.test.ts"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.9",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.5.2",
