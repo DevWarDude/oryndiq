@@ -28,6 +28,22 @@ type ApiRequestOptions<T> = {
   decode: (data: unknown) => T;
 };
 
+type MutationOptions = {
+  method: "POST" | "PATCH" | "DELETE";
+  body?: unknown;
+  query?: ApiQuery;
+  signal?: AbortSignal;
+};
+
+type JsonMutationOptions<T> = MutationOptions & {
+  response?: "json";
+  decode: (data: unknown) => T;
+};
+
+type EmptyMutationOptions = MutationOptions & {
+  response: "empty";
+};
+
 function buildRequestUrl(path: ApiPath, query?: ApiQuery): string {
   const allowedPath = /^\/api\/(?:auth|sites)(?:\/[a-zA-Z0-9-]+)*$/;
 
@@ -48,33 +64,41 @@ function buildRequestUrl(path: ApiPath, query?: ApiQuery): string {
   return search ? `${path}?${search}` : path;
 }
 
-/**
- * Browser-side API transport.
- *
- * Authentication remains the responsibility of ASP.NET Core.
- * Responses must pass a supplied runtime decoder.
- */
-export async function apiGet<T>(
-  path: ApiPath,
-  options: ApiRequestOptions<T>,
-): Promise<T> {
-  const url = buildRequestUrl(path, options.query);
+async function sendRequest(
+  url: string,
+  method: "GET" | MutationOptions["method"],
+  signal?: AbortSignal,
+  body?: string,
+  csrfToken?: string,
+): Promise<Response> {
+  const headers = new Headers({
+    Accept: "application/json",
+  });
+
+  if (body !== undefined) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  if (csrfToken !== undefined) {
+    headers.set("X-CSRF-TOKEN", csrfToken);
+  }
+
+  signal?.throwIfAborted();
 
   let response: Response;
 
   try {
     response = await fetch(url, {
-      method: "GET",
+      method,
       credentials: "same-origin",
       cache: "no-store",
       redirect: "error",
-      headers: {
-        Accept: "application/json",
-      },
-      signal: options.signal,
+      headers,
+      body,
+      signal,
     });
   } catch (error) {
-    if (options.signal?.aborted) {
+    if (signal?.aborted) {
       throw error;
     }
 
@@ -89,6 +113,14 @@ export async function apiGet<T>(
     );
   }
 
+  return response;
+}
+
+async function decodeJson<T>(
+  response: Response,
+  decode: (data: unknown) => T,
+  signal?: AbortSignal,
+): Promise<T> {
   const contentType =
     response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ??
     "";
@@ -104,9 +136,11 @@ export async function apiGet<T>(
   try {
     const data: unknown = await response.json();
 
-    return options.decode(data);
+    signal?.throwIfAborted();
+
+    return decode(data);
   } catch (error) {
-    if (options.signal?.aborted) {
+    if (signal?.aborted) {
       throw error;
     }
 
@@ -116,4 +150,109 @@ export async function apiGet<T>(
       response.status,
     );
   }
+}
+
+async function decodeEmpty(
+  response: Response,
+  signal?: AbortSignal,
+): Promise<void> {
+  try {
+    const body = await response.text();
+
+    signal?.throwIfAborted();
+
+    if (body.length !== 0) {
+      throw new Error("Expected an empty response.");
+    }
+  } catch (error) {
+    if (signal?.aborted) {
+      throw error;
+    }
+
+    throw new ApiError(
+      "The API returned an unexpected response.",
+      "invalid-response",
+      response.status,
+    );
+  }
+}
+
+export async function apiGet<T>(
+  path: ApiPath,
+  options: ApiRequestOptions<T>,
+): Promise<T> {
+  const url = buildRequestUrl(path, options.query);
+
+  const response = await sendRequest(url, "GET", options.signal);
+
+  return decodeJson(response, options.decode, options.signal);
+}
+
+function decodeCsrfToken(data: unknown): string {
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    !("token" in data) ||
+    typeof data.token !== "string" ||
+    !/^[!-~]+$/.test(data.token)
+  ) {
+    throw new Error("Invalid CSRF response.");
+  }
+
+  return data.token;
+}
+
+/**
+ * Fetch a fresh antiforgery token before a mutation.
+ *
+ * Tokens are never persisted in browser storage.
+ * Failed mutations are never retried automatically.
+ */
+export function apiMutate<T>(
+  path: ApiPath,
+  options: JsonMutationOptions<T>,
+): Promise<T>;
+
+export function apiMutate(
+  path: ApiPath,
+  options: EmptyMutationOptions,
+): Promise<void>;
+
+export async function apiMutate<T>(
+  path: ApiPath,
+  options: JsonMutationOptions<T> | EmptyMutationOptions,
+): Promise<T | void> {
+  const url = buildRequestUrl(path, options.query);
+
+  if (!["POST", "PATCH", "DELETE"].includes(options.method)) {
+    throw new TypeError("Invalid mutation method.");
+  }
+
+  const body =
+    options.body === undefined ? undefined : JSON.stringify(options.body);
+
+  if (options.body !== undefined && body === undefined) {
+    throw new TypeError("Invalid JSON request body.");
+  }
+
+  options.signal?.throwIfAborted();
+
+  const csrfToken = await apiGet("/api/auth/csrf", {
+    signal: options.signal,
+    decode: decodeCsrfToken,
+  });
+
+  const response = await sendRequest(
+    url,
+    options.method,
+    options.signal,
+    body,
+    csrfToken,
+  );
+
+  if (options.response === "empty") {
+    return decodeEmpty(response, options.signal);
+  }
+
+  return decodeJson(response, options.decode, options.signal);
 }

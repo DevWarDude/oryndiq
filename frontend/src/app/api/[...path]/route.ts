@@ -12,6 +12,16 @@ const REQUEST_TIMEOUT_MS = 15_000;
 const GUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const AUTH_POST_ENDPOINTS = new Set([
+  "register",
+  "confirm-email",
+  "login",
+  "logout",
+  "resend-verification",
+  "forgot-password",
+  "reset-password",
+]);
+
 const ANALYTICS_ENDPOINTS = new Set([
   "summary",
   "trends",
@@ -81,7 +91,7 @@ function isAllowedRoute(method: string, path: string[]): boolean {
       return resource === "me" || resource === "csrf";
     }
 
-    return method === "POST" && /^[a-z][a-z-]{0,63}$/.test(resource);
+    return method === "POST" && AUTH_POST_ENDPOINTS.has(resource);
   }
 
   if (group !== "sites") {
