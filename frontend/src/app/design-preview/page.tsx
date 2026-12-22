@@ -1,3 +1,4 @@
+import { InteractionsPreview } from "@/components/design/interactions-preview";
 import { ControlsPreview } from "@/components/design/controls-preview";
 import type { Metadata } from "next";
 import { BrandLogo } from "@/components/brand/brand-logo";
@@ -186,6 +187,7 @@ export default function DesignPreviewPage() {
         <DashboardPreview theme="dark" />
       </div>
       <ControlsPreview />
+      <InteractionsPreview />
     </main>
   );
 }
