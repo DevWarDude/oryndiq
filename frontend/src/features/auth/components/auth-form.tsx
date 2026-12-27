@@ -1,0 +1,488 @@
+"use client";
+
+import Link from "next/link";
+
+import { useRef, useState, type FormEvent } from "react";
+
+import { useQueryClient } from "@tanstack/react-query";
+
+import { ArrowRight, CheckCircle2, LoaderCircle } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/shared/form-field";
+
+import { ApiError, getApiErrorMessage } from "@/lib/api/client";
+
+import {
+  confirmEmail,
+  forgotPassword,
+  login,
+  register,
+  resendVerification,
+  resetPassword,
+} from "@/features/auth/api";
+
+import {
+  validateAuthForm,
+  type AuthFieldErrors,
+  type AuthFieldName,
+  type AuthMode,
+} from "@/features/auth/validation";
+
+type AuthLink = {
+  href: string;
+  label: string;
+};
+
+type FormDefinition = {
+  title: string;
+  description: string;
+  submitLabel: string;
+  fields: AuthFieldName[];
+  successTitle: string;
+  successDescription: string;
+  successLink?: AuthLink;
+  links: AuthLink[];
+};
+
+const definitions: Record<AuthMode, FormDefinition> = {
+  login: {
+    title: "Welcome back",
+    description: "Sign in to your Oryndiq workspace.",
+    submitLabel: "Sign in",
+    fields: ["email", "password"],
+    successTitle: "You're signed in",
+    successDescription: "Your account has been authenticated successfully.",
+    links: [
+      { href: "/forgot-password", label: "Forgot password?" },
+      { href: "/register", label: "Create an account" },
+      { href: "/resend-verification", label: "Resend verification email" },
+    ],
+  },
+
+  register: {
+    title: "Create your account",
+    description: "Get started with meaningful website analytics.",
+    submitLabel: "Create account",
+    fields: ["email", "password", "confirmPassword"],
+    successTitle: "Check your email",
+    successDescription:
+      "Your registration request has been received. Email verification is required before signing in.",
+    successLink: {
+      href: "/verify-email",
+      label: "Verify email address",
+    },
+    links: [
+      { href: "/login", label: "Already have an account? Sign in" },
+      { href: "/resend-verification", label: "Resend verification email" },
+    ],
+  },
+
+  "verify-email": {
+    title: "Verify your email",
+    description: "Enter the user ID and verification token from your email.",
+    submitLabel: "Verify email",
+    fields: ["userId", "token"],
+    successTitle: "Email verified",
+    successDescription:
+      "Your email address has been verified. You can now sign in.",
+    successLink: {
+      href: "/login",
+      label: "Continue to sign in",
+    },
+    links: [
+      {
+        href: "/resend-verification",
+        label: "Request another verification email",
+      },
+      { href: "/login", label: "Back to sign in" },
+    ],
+  },
+
+  "resend-verification": {
+    title: "Resend verification",
+    description: "Request another email to verify your account.",
+    submitLabel: "Send verification email",
+    fields: ["email"],
+    successTitle: "Request received",
+    successDescription:
+      "If an unverified account exists, a verification email will be sent.",
+    successLink: {
+      href: "/verify-email",
+      label: "Verify email address",
+    },
+    links: [{ href: "/login", label: "Back to sign in" }],
+  },
+
+  "forgot-password": {
+    title: "Forgot your password?",
+    description: "Enter your email address to request password recovery.",
+    submitLabel: "Send reset instructions",
+    fields: ["email"],
+    successTitle: "Check your inbox",
+    successDescription:
+      "If an eligible account exists, a password reset email will be sent.",
+    successLink: {
+      href: "/reset-password",
+      label: "Continue to password reset",
+    },
+    links: [{ href: "/login", label: "Back to sign in" }],
+  },
+
+  "reset-password": {
+    title: "Set a new password",
+    description:
+      "Use the recovery details from your email to update your password.",
+    submitLabel: "Reset password",
+    fields: ["userId", "token", "newPassword", "confirmPassword"],
+    successTitle: "Password updated",
+    successDescription:
+      "Your password has been reset. Sign in using your new password.",
+    successLink: {
+      href: "/login",
+      label: "Continue to sign in",
+    },
+    links: [
+      { href: "/forgot-password", label: "Request a new reset token" },
+      { href: "/login", label: "Back to sign in" },
+    ],
+  },
+};
+
+type FieldDefinition = {
+  label: string;
+  type: string;
+  autoComplete: string;
+  placeholder?: string;
+  maxLength: number;
+};
+
+const fields: Record<AuthFieldName, FieldDefinition> = {
+  email: {
+    label: "Email address",
+    type: "email",
+    autoComplete: "email",
+    placeholder: "you@example.com",
+    maxLength: 256,
+  },
+
+  password: {
+    label: "Password",
+    type: "password",
+    autoComplete: "current-password",
+    maxLength: 128,
+  },
+
+  confirmPassword: {
+    label: "Confirm password",
+    type: "password",
+    autoComplete: "new-password",
+    maxLength: 128,
+  },
+
+  userId: {
+    label: "User ID",
+    type: "text",
+    autoComplete: "off",
+    placeholder: "Copy the user ID from your email",
+    maxLength: 36,
+  },
+
+  token: {
+    label: "Security token",
+    type: "password",
+    autoComplete: "off",
+    placeholder: "Paste the token from your email",
+    maxLength: 4096,
+  },
+
+  newPassword: {
+    label: "New password",
+    type: "password",
+    autoComplete: "new-password",
+    maxLength: 128,
+  },
+};
+
+function getFormError(mode: AuthMode, error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === "rate-limited" && error.retryAfterSeconds !== null) {
+      return `${error.message} Try again in approximately ${error.retryAfterSeconds} seconds.`;
+    }
+
+    if (
+      error.status === 400 &&
+      error.code !== "csrf" &&
+      (mode === "verify-email" || mode === "reset-password")
+    ) {
+      return "The recovery or verification details could not be validated. Check your email or request a new token.";
+    }
+  }
+
+  return getApiErrorMessage(error);
+}
+
+export function AuthForm({ mode }: { mode: AuthMode }) {
+  const definition = definitions[mode];
+
+  const queryClient = useQueryClient();
+
+  const submitting = useRef(false);
+
+  const [pending, setPending] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  const [showPasswords, setShowPasswords] = useState(false);
+
+  const [errors, setErrors] = useState<AuthFieldErrors>({});
+
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const hasPassword = definition.fields.some(
+    (name) => name === "password" || name === "newPassword",
+  );
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (submitting.current) {
+      return;
+    }
+
+    const form = event.currentTarget;
+
+    const result = validateAuthForm(mode, new FormData(form));
+
+    setErrors(result.errors);
+    setFormError(null);
+
+    if (!result.valid) {
+      const firstField = Object.keys(result.errors)[0];
+
+      document.getElementById(`auth-${firstField}`)?.focus();
+
+      return;
+    }
+
+    const values = result.values;
+
+    submitting.current = true;
+    setPending(true);
+
+    try {
+      switch (mode) {
+        case "login":
+          await queryClient.cancelQueries();
+          queryClient.clear();
+
+          await login({
+            email: values.email,
+            password: values.password,
+          });
+
+          queryClient.clear();
+          break;
+
+        case "register":
+          await register({
+            email: values.email,
+            password: values.password,
+          });
+          break;
+
+        case "verify-email":
+          await confirmEmail({
+            userId: values.userId,
+            token: values.token,
+          });
+          break;
+
+        case "resend-verification":
+          await resendVerification(values.email);
+          break;
+
+        case "forgot-password":
+          await forgotPassword(values.email);
+          break;
+
+        case "reset-password":
+          await resetPassword({
+            userId: values.userId,
+            token: values.token,
+            newPassword: values.newPassword,
+          });
+          break;
+      }
+
+      form.reset();
+      setShowPasswords(false);
+      setSuccess(true);
+    } catch (error) {
+      setFormError(getFormError(mode, error));
+    } finally {
+      submitting.current = false;
+      setPending(false);
+    }
+  }
+
+  if (success) {
+    return (
+      <section className="space-y-6">
+        <div className="flex size-12 items-center justify-center rounded-full bg-accent text-success">
+          <CheckCircle2 className="size-6" aria-hidden="true" />
+        </div>
+
+        <div role="status">
+          <h1 className="text-3xl font-extrabold tracking-[-0.04em]">
+            {definition.successTitle}
+          </h1>
+
+          <p className="mt-3 text-sm leading-7 text-muted-foreground">
+            {definition.successDescription}
+          </p>
+        </div>
+
+        {definition.successLink && (
+          <Link
+            href={definition.successLink.href}
+            className="flex min-h-11 items-center justify-center gap-2 rounded-panel bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:opacity-90"
+          >
+            {definition.successLink.label}
+
+            <ArrowRight className="size-4" />
+          </Link>
+        )}
+
+        {mode !== "login" && (
+          <Link
+            href="/login"
+            className="block text-center text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            Back to sign in
+          </Link>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <section>
+      <header className="mb-8">
+        <p className="mb-3 font-mono text-[11px] font-medium uppercase tracking-[0.15em] text-primary">
+          Your workspace
+        </p>
+
+        <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.045em] sm:text-4xl">
+          {definition.title}
+        </h1>
+
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+          {definition.description}
+        </p>
+      </header>
+
+      <form
+        method="post"
+        onSubmit={handleSubmit}
+        noValidate
+        aria-busy={pending}
+        className="space-y-5"
+      >
+        {formError && (
+          <p
+            role="alert"
+            className="rounded-panel border border-destructive/30 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"
+          >
+            {formError}
+          </p>
+        )}
+
+        <fieldset disabled={pending} className="min-w-0 space-y-5">
+          {definition.fields.map((name) => {
+            const field = fields[name];
+
+            const isPassword =
+              name === "password" ||
+              name === "newPassword" ||
+              name === "confirmPassword";
+
+            const description =
+              name === "newPassword" ||
+              (name === "password" && mode === "register")
+                ? "Use between 15 and 128 characters."
+                : undefined;
+
+            return (
+              <FormField
+                key={name}
+                id={`auth-${name}`}
+                name={name}
+                label={field.label}
+                type={isPassword && showPasswords ? "text" : field.type}
+                autoComplete={
+                  name === "password" && mode === "register"
+                    ? "new-password"
+                    : field.autoComplete
+                }
+                placeholder={field.placeholder}
+                maxLength={field.maxLength}
+                description={description}
+                error={errors[name]}
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                className="min-h-11"
+              />
+            );
+          })}
+
+          {hasPassword && (
+            <label className="flex w-fit cursor-pointer items-center gap-2 text-xs font-semibold text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={showPasswords}
+                onChange={(event) => setShowPasswords(event.target.checked)}
+                className="size-4 accent-primary"
+              />
+              Show password
+            </label>
+          )}
+        </fieldset>
+
+        <Button
+          type="submit"
+          disabled={pending}
+          className="min-h-11 w-full gap-2 font-semibold"
+        >
+          {pending ? (
+            <>
+              <LoaderCircle
+                className="size-4 animate-spin"
+                aria-hidden="true"
+              />
+              Please wait...
+            </>
+          ) : (
+            <>
+              {definition.submitLabel}
+
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </>
+          )}
+        </Button>
+      </form>
+
+      <div className="mt-8 space-y-3 border-t border-border pt-6 text-center">
+        {definition.links.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className="block text-sm font-semibold text-primary hover:underline"
+          >
+            {link.label}
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
