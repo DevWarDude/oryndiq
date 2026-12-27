@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:api": "tsx --test tests/api-*.test.mjs",
-    "test:query": "tsx --test tests/query-client.test.ts"
+    "test:query": "tsx --test tests/query-client.test.ts",
+    "test:auth": "tsx --test tests/auth-api.test.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.9",
