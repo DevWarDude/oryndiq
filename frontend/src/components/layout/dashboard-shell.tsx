@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ChevronRight, Globe, type LucideIcon } from "lucide-react";
@@ -69,13 +70,13 @@ function SidebarItem({
   }
 
   const link = (
-    <a
+    <Link
       href={item.href}
       aria-current={item.active ? "page" : undefined}
       className={className}
     >
       {content}
-    </a>
+    </Link>
   );
 
   return mobile ? <DialogClose asChild>{link}</DialogClose> : link;

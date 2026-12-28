@@ -125,8 +125,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
   if (!isFetchedAfterMount || isPending || isFetching) {
     return (
       <SessionStatus
-        title="Checking your session"
-        description="Verifying access to your Oryndiq workspace."
+        title="Opening your workspace..."
+        description="Getting things ready."
       />
     );
   }
