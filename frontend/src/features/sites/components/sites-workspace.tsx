@@ -10,6 +10,9 @@ import {
   PauseCircle,
   RefreshCw,
   Search,
+  Plus,
+  Pencil,
+  PlayCircle,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -21,6 +24,7 @@ import { ApiError, getApiErrorMessage } from "@/lib/api/client";
 import { useCurrentUser } from "@/features/auth/components/session-gate";
 
 import type { Site } from "../api";
+import { SiteActionDialog } from "./site-action-dialog";
 import { sitesQueryOptions } from "../queries";
 
 import {
@@ -96,6 +100,45 @@ function SiteCard({ site }: { site: Site }) {
 
           {site.isActive ? "Collection enabled" : "Collection paused"}
         </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+        <SiteActionDialog
+          action="rename"
+          site={site}
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-9 gap-2"
+            >
+              <Pencil className="size-3.5" aria-hidden="true" />
+              Rename
+            </Button>
+          }
+        />
+
+        <SiteActionDialog
+          action={site.isActive ? "pause" : "resume"}
+          site={site}
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-9 gap-2"
+            >
+              {site.isActive ? (
+                <PauseCircle className="size-3.5" aria-hidden="true" />
+              ) : (
+                <PlayCircle className="size-3.5" aria-hidden="true" />
+              )}
+
+              {site.isActive ? "Pause tracking" : "Resume tracking"}
+            </Button>
+          }
+        />
       </div>
     </li>
   );
@@ -194,24 +237,38 @@ export function SitesWorkspace() {
           </p>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          disabled={query.isFetching}
-          onClick={() => {
-            void query.refetch();
-          }}
-          className="min-h-10 gap-2"
-        >
-          <RefreshCw
-            className={cn(
-              "size-4",
-              query.isFetching && "motion-safe:animate-spin",
-            )}
-            aria-hidden="true"
-          />
-          Refresh
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={query.isFetching}
+            onClick={() => {
+              void query.refetch();
+            }}
+            className="min-h-10 gap-2"
+          >
+            <RefreshCw
+              className={cn(
+                "size-4",
+                query.isFetching && "motion-safe:animate-spin",
+              )}
+              aria-hidden="true"
+            />
+            Refresh
+          </Button>
+          {query.isSuccess && (
+            <SiteActionDialog
+              action="create"
+              onSaved={clearFilters}
+              trigger={
+                <Button type="button" className="min-h-10 gap-2">
+                  <Plus className="size-4" aria-hidden="true" />
+                  Add website
+                </Button>
+              }
+            />
+          )}
+        </div>
       </header>
 
       {query.isError ? (
@@ -301,6 +358,16 @@ export function SitesWorkspace() {
                 Websites you register will appear here, ready for tracking and
                 analytics.
               </p>
+              <SiteActionDialog
+                action="create"
+                onSaved={clearFilters}
+                trigger={
+                  <Button type="button" className="mt-6 min-h-11 gap-2">
+                    <Plus className="size-4" aria-hidden="true" />
+                    Add your first website
+                  </Button>
+                }
+              />
             </section>
           ) : (
             <section className="space-y-5">
