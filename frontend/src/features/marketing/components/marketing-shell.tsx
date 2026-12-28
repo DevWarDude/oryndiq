@@ -39,6 +39,10 @@ export function MarketingHeader() {
             Privacy
           </Link>
 
+          <Link href="#installation" className={navigationLink}>
+            Installation
+          </Link>
+
           <Link href="/dashboard" className={navigationLink}>
             Dashboard
           </Link>
@@ -101,6 +105,10 @@ export function MarketingFooter() {
 
               <Link href="#privacy" className={navigationLink}>
                 Privacy
+              </Link>
+
+              <Link href="#installation" className={navigationLink}>
+                Installation
               </Link>
 
               <Link href="/dashboard" className={navigationLink}>
