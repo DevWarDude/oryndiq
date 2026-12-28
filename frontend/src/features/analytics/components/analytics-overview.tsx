@@ -27,13 +27,20 @@ import {
   trafficQueryOptions,
   pagesQueryOptions,
   sourcesQueryOptions,
+  eventsQueryOptions,
+  engagementQueryOptions,
 } from "../queries";
 
 import { useAnalyticsPeriod } from "./analytics-period-provider";
 
 import { TrafficChart } from "./traffic-chart";
 import { RankingReport } from "./ranking-report";
-import { pageRankingRows, sourceRankingRows } from "../ranking";
+import { EngagementReport } from "./engagement-report";
+import {
+  pageRankingRows,
+  sourceRankingRows,
+  eventRankingRows,
+} from "../ranking";
 
 const metrics = [
   {
@@ -199,11 +206,17 @@ export function AnalyticsOverview({
 
   const sources = useQuery(sourcesQueryOptions(scope, 10));
 
+  const events = useQuery(eventsQueryOptions(scope, 10));
+
+  const engagement = useQuery(engagementQueryOptions(scope));
+
   const refreshing =
     summary.isFetching ||
     traffic.isFetching ||
     pages.isFetching ||
-    sources.isFetching;
+    sources.isFetching ||
+    events.isFetching ||
+    engagement.isFetching;
 
   const noActivity =
     summary.isSuccess &&
@@ -237,6 +250,8 @@ export function AnalyticsOverview({
               traffic.refetch(),
               pages.refetch(),
               sources.refetch(),
+              events.refetch(),
+              engagement.refetch(),
             ]);
           }}
         >
@@ -297,6 +312,27 @@ export function AnalyticsOverview({
           fetching={sources.isFetching}
           rows={sourceRankingRows(sources.data ?? [])}
           retry={() => void sources.refetch()}
+        />
+      </div>
+
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-5 xl:grid-cols-2">
+        <RankingReport
+          title="Custom events"
+          description="Most frequently recorded custom interactions."
+          labelHeading="Event name"
+          countHeading="Events"
+          emptyMessage="No custom events were recorded during this reporting period."
+          status={events.status}
+          fetching={events.isFetching}
+          rows={eventRankingRows(events.data ?? [])}
+          retry={() => void events.refetch()}
+        />
+
+        <EngagementReport
+          status={engagement.status}
+          fetching={engagement.isFetching}
+          data={engagement.data}
+          retry={() => void engagement.refetch()}
         />
       </div>
 

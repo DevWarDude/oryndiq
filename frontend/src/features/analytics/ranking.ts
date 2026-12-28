@@ -1,4 +1,4 @@
-import type { PopularPage, TrafficSource } from "./api";
+import type { PopularPage, TrafficSource, CustomEvent } from "./api";
 
 export type RankedRow = {
   label: string;
@@ -31,5 +31,13 @@ export function buildRankingBars(rows: RankedRow[]) {
   return rows.map((row) => ({
     ...row,
     width: maximum === 0 ? 0 : (row.count / maximum) * 100,
+  }));
+}
+
+export function eventRankingRows(events: CustomEvent[]): RankedRow[] {
+  return events.map((event) => ({
+    label: event.eventName,
+    count: event.occurrences,
+    sessions: event.sessions,
   }));
 }
