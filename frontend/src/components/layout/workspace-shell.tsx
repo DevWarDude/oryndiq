@@ -49,10 +49,30 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     {
       label: "Analytics",
       items: [
-        { label: "Traffic", icon: ChartLine },
-        { label: "Pages", icon: FileText },
-        { label: "Sources", icon: ArrowUpRight },
-        { label: "Events", icon: MousePointerClick },
+        {
+          label: "Traffic",
+          icon: ChartLine,
+          href: "/dashboard/traffic",
+          active: pathname === "/dashboard/traffic",
+        },
+        {
+          label: "Pages",
+          icon: FileText,
+          href: "/dashboard/pages",
+          active: pathname === "/dashboard/pages",
+        },
+        {
+          label: "Sources",
+          icon: ArrowUpRight,
+          href: "/dashboard/sources",
+          active: pathname === "/dashboard/sources",
+        },
+        {
+          label: "Events",
+          icon: MousePointerClick,
+          href: "/dashboard/events",
+          active: pathname === "/dashboard/events",
+        },
       ],
     },
     {
@@ -64,7 +84,12 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           href: "/dashboard/installation",
           active: pathname === "/dashboard/installation",
         },
-        { label: "Settings", icon: Settings },
+        {
+          label: "Settings",
+          icon: Settings,
+          href: "/dashboard/settings",
+          active: pathname === "/dashboard/settings",
+        },
       ],
     },
   ];
