@@ -22,6 +22,8 @@ import { useWebsiteSelection } from "./website-selection-provider";
 
 import { AnalyticsDateControls } from "@/features/analytics/components/analytics-date-controls";
 
+import { AnalyticsOverview } from "@/features/analytics/components/analytics-overview";
+
 export function WebsiteOverview() {
   const { sites, selectedSite, status, error, selectSite, retry } =
     useWebsiteSelection();
@@ -164,27 +166,32 @@ export function WebsiteOverview() {
 
               <AnalyticsDateControls />
 
-              <section className="flex min-h-72 flex-col items-center justify-center rounded-panel border border-dashed border-border bg-card px-6 py-12 text-center">
-                <div className="flex size-14 items-center justify-center rounded-xl bg-accent text-primary">
-                  <Activity className="size-6" aria-hidden="true" />
-                </div>
+              <AnalyticsOverview
+                siteId={selectedSite.id}
+                emptyState={
+                  <section className="flex min-h-72 flex-col items-center justify-center rounded-panel border border-dashed border-border bg-card px-6 py-12 text-center">
+                    <div className="flex size-14 items-center justify-center rounded-xl bg-accent text-primary">
+                      <Activity className="size-6" aria-hidden="true" />
+                    </div>
 
-                <h2 className="mt-5 text-xl font-bold">
-                  Your website workspace
-                </h2>
+                    <h2 className="mt-5 text-xl font-bold">
+                      No recorded activity
+                    </h2>
 
-                <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-                  Install the Oryndiq tracker on your website to start
-                  collecting analytics.
-                </p>
+                    <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
+                      Install the Oryndiq tracker on your website to start
+                      collecting analytics.
+                    </p>
 
-                <Link
-                  href="/dashboard/installation"
-                  className="mt-6 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:opacity-90"
-                >
-                  Install tracking script
-                </Link>
-              </section>
+                    <Link
+                      href="/dashboard/installation"
+                      className="mt-6 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:opacity-90"
+                    >
+                      Install tracking script
+                    </Link>
+                  </section>
+                }
+              />
             </>
           ) : (
             <section className="flex min-h-80 flex-col items-center justify-center rounded-panel border border-dashed border-border bg-card px-6 py-12 text-center">
