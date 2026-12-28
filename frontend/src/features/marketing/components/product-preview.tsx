@@ -16,7 +16,10 @@ const pages = [
 
 export function ProductPreview() {
   return (
-    <figure id="product-preview" className="mx-auto max-w-6xl scroll-mt-36">
+    <figure
+      id="product-preview"
+      className="mx-auto max-w-6xl scroll-mt-6 lg:scroll-mt-28"
+    >
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-2xl shadow-black/10 dark:shadow-black/30">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">

@@ -13,8 +13,8 @@ const primaryLink =
 
 export function MarketingHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-4 px-5 py-4 sm:px-8 lg:flex-nowrap">
+    <header className="relative z-40 border-b border-border bg-background/95 backdrop-blur-xl lg:sticky lg:top-0">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 py-3 sm:px-8 lg:flex-nowrap lg:gap-x-5 lg:py-4">
         <Link
           href="/"
           aria-label="Oryndiq homepage"
@@ -25,45 +25,52 @@ export function MarketingHeader() {
 
         <nav
           aria-label="Main navigation"
-          className="order-3 flex w-full flex-wrap items-center gap-6 border-t border-border pt-4 lg:order-2 lg:w-auto lg:border-0 lg:pt-0"
+          className="order-3 flex w-full flex-wrap items-center gap-x-5 gap-y-3 border-t border-border pt-3 lg:order-2 lg:w-auto lg:border-0 lg:pt-0"
         >
-          <Link href="#overview" className={navigationLink}>
+          <a href="#overview" className={navigationLink}>
             Overview
-          </Link>
+          </a>
 
-          <Link href="#features" className={navigationLink}>
+          <a href="#features" className={navigationLink}>
             Features
-          </Link>
+          </a>
 
-          <Link href="#privacy" className={navigationLink}>
+          <a href="#privacy" className={navigationLink}>
             Privacy
-          </Link>
+          </a>
 
-          <Link href="#installation" className={navigationLink}>
+          <a href="#installation" className={navigationLink}>
             Installation
-          </Link>
+          </a>
 
           <Link href="/dashboard" className={navigationLink}>
             Dashboard
           </Link>
+
+          <Link
+            href="/register"
+            className="rounded-sm text-sm font-bold text-primary focus-visible:outline-2 focus-visible:outline-primary sm:hidden"
+          >
+            Get started
+          </Link>
         </nav>
 
-        <div className="order-2 flex items-center gap-3 lg:order-3">
+        <div className="order-2 flex shrink-0 items-center gap-3 lg:order-3">
           <ThemeSwitcher />
 
           <Link
             href="/login"
-            className="hidden rounded-sm text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-primary sm:inline-flex"
+            className="rounded-sm text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
           >
             Log in
           </Link>
 
-          <Link href="/register" className={primaryLink}>
+          <Link
+            href="/register"
+            className={`${primaryLink} hidden sm:inline-flex`}
+          >
             Get started
-            <ArrowUpRight
-              className="hidden size-4 sm:block"
-              aria-hidden="true"
-            />
+            <ArrowUpRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
       </div>

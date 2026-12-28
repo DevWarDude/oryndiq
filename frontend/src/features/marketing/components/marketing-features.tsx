@@ -69,7 +69,7 @@ export function MarketingFeatures() {
   return (
     <section
       id="features"
-      className="scroll-mt-36 border-y border-border bg-subtle/30 px-5 py-20 sm:px-8 sm:py-28"
+      className="scroll-mt-6 lg:scroll-mt-28 border-y border-border bg-subtle/30 px-5 py-20 sm:px-8 sm:py-28"
     >
       <div className="mx-auto max-w-6xl">
         <div className="max-w-2xl">
@@ -157,7 +157,10 @@ const privacyDetails = [
 
 export function MarketingPrivacy() {
   return (
-    <section id="privacy" className="scroll-mt-36 px-5 py-20 sm:px-8 sm:py-28">
+    <section
+      id="privacy"
+      className="scroll-mt-6 lg:scroll-mt-28 px-5 py-20 sm:px-8 sm:py-28"
+    >
       <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-20">
         <div>
           <div className="flex size-12 items-center justify-center rounded-xl border border-border bg-primary/10 text-primary">

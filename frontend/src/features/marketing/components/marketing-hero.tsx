@@ -14,7 +14,7 @@ export function MarketingHero() {
   return (
     <section
       id="overview"
-      className="relative isolate scroll-mt-36 px-5 pt-20 pb-20 sm:px-8 sm:pt-28 sm:pb-28"
+      className="relative isolate scroll-mt-6 lg:scroll-mt-28 px-5 pt-20 pb-20 sm:px-8 sm:pt-28 sm:pb-28"
     >
       <div
         aria-hidden="true"

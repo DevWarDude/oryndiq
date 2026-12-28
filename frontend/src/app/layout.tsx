@@ -19,6 +19,11 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+
   title: {
     default: "Oryndiq — Understand your traffic",
     template: "%s | Oryndiq",

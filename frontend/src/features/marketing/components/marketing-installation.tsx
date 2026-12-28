@@ -53,7 +53,7 @@ export function MarketingInstallation() {
   return (
     <section
       id="installation"
-      className="scroll-mt-36 border-y border-border bg-subtle/30 px-5 py-20 sm:px-8 sm:py-28"
+      className="scroll-mt-6 lg:scroll-mt-28 border-y border-border bg-subtle/30 px-5 py-20 sm:px-8 sm:py-28"
     >
       <div className="mx-auto max-w-6xl">
         <div className="max-w-2xl">
