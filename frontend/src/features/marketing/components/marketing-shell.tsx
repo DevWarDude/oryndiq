@@ -31,6 +31,14 @@ export function MarketingHeader() {
             Overview
           </Link>
 
+          <Link href="#features" className={navigationLink}>
+            Features
+          </Link>
+
+          <Link href="#privacy" className={navigationLink}>
+            Privacy
+          </Link>
+
           <Link href="/dashboard" className={navigationLink}>
             Dashboard
           </Link>
@@ -85,6 +93,14 @@ export function MarketingFooter() {
             <div className="mt-5 flex flex-col items-start gap-4">
               <Link href="#overview" className={navigationLink}>
                 Overview
+              </Link>
+
+              <Link href="#features" className={navigationLink}>
+                Features
+              </Link>
+
+              <Link href="#privacy" className={navigationLink}>
+                Privacy
               </Link>
 
               <Link href="/dashboard" className={navigationLink}>
