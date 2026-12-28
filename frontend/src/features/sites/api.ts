@@ -21,7 +21,7 @@ const GUID_PATTERN =
 
 const EMPTY_GUID = "00000000-0000-0000-0000-000000000000";
 
-function isGuid(value: unknown): value is string {
+export function isGuid(value: unknown): value is string {
   return (
     typeof value === "string" &&
     GUID_PATTERN.test(value) &&
@@ -29,7 +29,7 @@ function isGuid(value: unknown): value is string {
   );
 }
 
-function sitePath(id: string): `/api/sites/${string}` {
+export function sitePath(id: string): `/api/sites/${string}` {
   if (!isGuid(id)) {
     throw new TypeError("Invalid website identifier.");
   }

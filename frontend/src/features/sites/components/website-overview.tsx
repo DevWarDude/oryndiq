@@ -170,10 +170,16 @@ export function WebsiteOverview() {
                 </h2>
 
                 <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-                  This website is selected. Tracking installation and analytics
-                  reporting will be available as the remaining workspace
-                  features are connected.
+                  Install the Oryndiq tracker on your website to start
+                  collecting analytics.
                 </p>
+
+                <Link
+                  href="/dashboard/installation"
+                  className="mt-6 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:opacity-90"
+                >
+                  Install tracking script
+                </Link>
               </section>
             </>
           ) : (

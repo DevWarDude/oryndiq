@@ -58,7 +58,12 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     {
       label: "Settings",
       items: [
-        { label: "Installation", icon: Code },
+        {
+          label: "Installation",
+          icon: Code,
+          href: "/dashboard/installation",
+          active: pathname === "/dashboard/installation",
+        },
         { label: "Settings", icon: Settings },
       ],
     },
