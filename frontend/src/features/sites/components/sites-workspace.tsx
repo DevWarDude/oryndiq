@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+import { useWebsiteSelection } from "./website-selection-provider";
 import { useQuery } from "@tanstack/react-query";
 
 import {
@@ -48,6 +51,18 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
 });
 
 function SiteCard({ site }: { site: Site }) {
+  const router = useRouter();
+
+  const { selectedSite, selectSite } = useWebsiteSelection();
+
+  const isSelected = selectedSite?.id === site.id;
+
+  function openDashboard() {
+    if (selectSite(site.id)) {
+      router.push("/dashboard");
+    }
+  }
+
   return (
     <li className="min-w-0 rounded-panel border border-border bg-card p-5 transition-colors hover:border-primary/40 sm:p-6">
       <div className="flex items-start justify-between gap-3">
@@ -140,6 +155,16 @@ function SiteCard({ site }: { site: Site }) {
           }
         />
       </div>
+
+      <Button
+        type="button"
+        variant={isSelected ? "default" : "outline"}
+        onClick={openDashboard}
+        aria-label={`Open dashboard for ${site.name}`}
+        className="mt-4 min-h-10 w-full"
+      >
+        {isSelected ? "Selected · Open dashboard" : "Open dashboard"}
+      </Button>
     </li>
   );
 }

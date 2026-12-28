@@ -20,8 +20,11 @@ import {
   type DashboardNavigationGroup,
 } from "./dashboard-shell";
 
+import { useWebsiteSelection } from "@/features/sites/components/website-selection-provider";
+
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
+  const { selectedSite } = useWebsiteSelection();
 
   const navigation: DashboardNavigationGroup[] = [
     {
@@ -64,7 +67,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   return (
     <DashboardShell
       navigation={navigation}
-      websiteName="No website selected"
+      websiteName={selectedSite?.name ?? "No website selected"}
       footerLabel="Signed in"
     >
       {children}

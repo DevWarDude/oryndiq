@@ -5,6 +5,8 @@ import { WorkspaceShell } from "@/components/layout/workspace-shell";
 
 import { SessionGate } from "@/features/auth/components/session-gate";
 
+import { WebsiteSelectionProvider } from "@/features/sites/components/website-selection-provider";
+
 export const metadata: Metadata = {
   robots: {
     index: false,
@@ -15,7 +17,9 @@ export const metadata: Metadata = {
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <SessionGate>
-      <WorkspaceShell>{children}</WorkspaceShell>
+      <WebsiteSelectionProvider>
+        <WorkspaceShell>{children}</WorkspaceShell>
+      </WebsiteSelectionProvider>
     </SessionGate>
   );
 }
