@@ -79,9 +79,17 @@ public static class AuthServiceExtensions
         });
 
         services.AddAuthorization();
-        services.AddScoped<
-            ITransactionalEmailSender,
-            MailpitEmailSender>();
+        if (environment.IsDevelopment())
+        {
+            services.AddScoped<
+                ITransactionalEmailSender,
+                MailpitEmailSender>();
+        }
+        else
+        {
+            services.AddProductionEmail();
+        }
+
         return services;
     }
 }
