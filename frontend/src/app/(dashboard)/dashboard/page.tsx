@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 
 import { Globe, ShieldCheck } from "lucide-react";
@@ -42,6 +43,13 @@ export default function DashboardPage() {
         <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
           Your website analytics will appear here once a website is selected.
         </p>
+
+        <Link
+          href="/dashboard/websites"
+          className="mt-6 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:opacity-90"
+        >
+          Manage websites
+        </Link>
       </section>
     </main>
   );
