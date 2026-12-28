@@ -7,6 +7,8 @@ import { SessionGate } from "@/features/auth/components/session-gate";
 
 import { WebsiteSelectionProvider } from "@/features/sites/components/website-selection-provider";
 
+import { AnalyticsPeriodProvider } from "@/features/analytics/components/analytics-period-provider";
+
 export const metadata: Metadata = {
   robots: {
     index: false,
@@ -18,7 +20,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <SessionGate>
       <WebsiteSelectionProvider>
-        <WorkspaceShell>{children}</WorkspaceShell>
+        <AnalyticsPeriodProvider>
+          <WorkspaceShell>{children}</WorkspaceShell>
+        </AnalyticsPeriodProvider>
       </WebsiteSelectionProvider>
     </SessionGate>
   );

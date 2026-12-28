@@ -20,6 +20,8 @@ import { LogoutButton } from "@/features/auth/components/logout-button";
 
 import { useWebsiteSelection } from "./website-selection-provider";
 
+import { AnalyticsDateControls } from "@/features/analytics/components/analytics-date-controls";
+
 export function WebsiteOverview() {
   const { sites, selectedSite, status, error, selectSite, retry } =
     useWebsiteSelection();
@@ -159,6 +161,8 @@ export function WebsiteOverview() {
                   </span>
                 </div>
               </section>
+
+              <AnalyticsDateControls />
 
               <section className="flex min-h-72 flex-col items-center justify-center rounded-panel border border-dashed border-border bg-card px-6 py-12 text-center">
                 <div className="flex size-14 items-center justify-center rounded-xl bg-accent text-primary">
