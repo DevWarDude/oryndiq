@@ -6,7 +6,15 @@ import { useRef, useState, type FormEvent } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import { ArrowRight, CheckCircle2, LoaderCircle } from "lucide-react";
+import { notifySessionChange } from "@/features/auth/session-events";
+
+import {
+  ArrowRight,
+  CheckCircle2,
+  LoaderCircle,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/shared/form-field";
@@ -232,15 +240,13 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [pending, setPending] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const [showPasswords, setShowPasswords] = useState(false);
+  const [showPasswords, setShowPasswords] = useState<
+    Partial<Record<AuthFieldName, boolean>>
+  >({});
 
   const [errors, setErrors] = useState<AuthFieldErrors>({});
 
   const [formError, setFormError] = useState<string | null>(null);
-
-  const hasPassword = definition.fields.some(
-    (name) => name === "password" || name === "newPassword",
-  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -279,9 +285,11 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             email: values.email,
             password: values.password,
           });
-
           queryClient.clear();
-          break;
+          form.reset();
+          notifySessionChange();
+          window.location.replace("/dashboard");
+          return;
 
         case "register":
           await register({
@@ -315,7 +323,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       }
 
       form.reset();
-      setShowPasswords(false);
+      setShowPasswords({});
       setSuccess(true);
     } catch (error) {
       setFormError(getFormError(mode, error));
@@ -369,7 +377,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     <section>
       <header className="mb-8">
         <p className="mb-3 font-mono text-[11px] font-medium uppercase tracking-[0.15em] text-primary">
-          Your workspace
+          Account access
         </p>
 
         <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.045em] sm:text-4xl">
@@ -418,7 +426,42 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                 id={`auth-${name}`}
                 name={name}
                 label={field.label}
-                type={isPassword && showPasswords ? "text" : field.type}
+                labelAction={
+                  name === "password" && mode === "login" ? (
+                    <Link
+                      href="/forgot-password"
+                      className="text-xs font-semibold text-primary hover:underline"
+                    >
+                      Forgot password?
+                    </Link>
+                  ) : undefined
+                }
+                trailing={
+                  isPassword ? (
+                    <button
+                      type="button"
+                      aria-label={
+                        showPasswords[name]
+                          ? `Hide ${field.label.toLowerCase()}`
+                          : `Show ${field.label.toLowerCase()}`
+                      }
+                      onClick={() =>
+                        setShowPasswords((previous) => ({
+                          ...previous,
+                          [name]: !previous[name],
+                        }))
+                      }
+                      className="flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      {showPasswords[name] ? (
+                        <EyeOff className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="size-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  ) : undefined
+                }
+                type={isPassword && showPasswords[name] ? "text" : field.type}
                 autoComplete={
                   name === "password" && mode === "register"
                     ? "new-password"
@@ -431,28 +474,16 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                 autoCapitalize="none"
                 spellCheck={false}
                 required
-                className="min-h-11"
+                className="min-h-12 rounded-lg"
               />
             );
           })}
-
-          {hasPassword && (
-            <label className="flex w-fit cursor-pointer items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={showPasswords}
-                onChange={(event) => setShowPasswords(event.target.checked)}
-                className="size-4 accent-primary"
-              />
-              Show password
-            </label>
-          )}
         </fieldset>
 
         <Button
           type="submit"
           disabled={pending}
-          className="min-h-11 w-full gap-2 font-semibold"
+          className="min-h-12 w-full gap-2 rounded-lg font-semibold shadow-sm"
         >
           {pending ? (
             <>
@@ -472,16 +503,39 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         </Button>
       </form>
 
-      <div className="mt-8 space-y-3 border-t border-border pt-6 text-center">
-        {definition.links.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className="block text-sm font-semibold text-primary hover:underline"
-          >
-            {link.label}
-          </Link>
-        ))}
+      <div className="mt-7 border-t border-border pt-6 text-center">
+        {mode === "login" ? (
+          <>
+            <p className="text-sm text-muted-foreground">
+              New to Oryndiq?{" "}
+              <Link
+                href="/register"
+                className="font-bold text-primary hover:underline"
+              >
+                Create an account
+              </Link>
+            </p>
+
+            <Link
+              href="/resend-verification"
+              className="mt-4 inline-block text-xs font-medium text-muted-foreground hover:text-primary"
+            >
+              Need another verification email?
+            </Link>
+          </>
+        ) : (
+          <div className="space-y-3">
+            {definition.links.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="block text-sm font-semibold text-primary hover:underline"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
