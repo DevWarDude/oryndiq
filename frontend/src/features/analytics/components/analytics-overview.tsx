@@ -22,11 +22,18 @@ import { useCurrentUser } from "@/features/auth/components/session-gate";
 import type { AnalyticsSummary } from "../api";
 import { formatCount } from "../chart";
 
-import { summaryQueryOptions, trafficQueryOptions } from "../queries";
+import {
+  summaryQueryOptions,
+  trafficQueryOptions,
+  pagesQueryOptions,
+  sourcesQueryOptions,
+} from "../queries";
 
 import { useAnalyticsPeriod } from "./analytics-period-provider";
 
 import { TrafficChart } from "./traffic-chart";
+import { RankingReport } from "./ranking-report";
+import { pageRankingRows, sourceRankingRows } from "../ranking";
 
 const metrics = [
   {
@@ -188,7 +195,15 @@ export function AnalyticsOverview({
 
   const traffic = useQuery(trafficQueryOptions(scope));
 
-  const refreshing = summary.isFetching || traffic.isFetching;
+  const pages = useQuery(pagesQueryOptions(scope, 10));
+
+  const sources = useQuery(sourcesQueryOptions(scope, 10));
+
+  const refreshing =
+    summary.isFetching ||
+    traffic.isFetching ||
+    pages.isFetching ||
+    sources.isFetching;
 
   const noActivity =
     summary.isSuccess &&
@@ -217,7 +232,12 @@ export function AnalyticsOverview({
           size="sm"
           disabled={refreshing}
           onClick={() => {
-            void Promise.all([summary.refetch(), traffic.refetch()]);
+            void Promise.all([
+              summary.refetch(),
+              traffic.refetch(),
+              pages.refetch(),
+              sources.refetch(),
+            ]);
           }}
         >
           <RefreshCw
@@ -253,6 +273,32 @@ export function AnalyticsOverview({
       ) : (
         <TrafficChart rows={traffic.data} />
       )}
+
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-5 xl:grid-cols-2">
+        <RankingReport
+          title="Top pages"
+          description="Most visited pages in the selected period."
+          labelHeading="Page path"
+          countHeading="Views"
+          emptyMessage="No pageviews were recorded during this reporting period."
+          status={pages.status}
+          fetching={pages.isFetching}
+          rows={pageRankingRows(pages.data ?? [])}
+          retry={() => void pages.refetch()}
+        />
+
+        <RankingReport
+          title="Traffic sources"
+          description="External websites that referred traffic."
+          labelHeading="Source"
+          countHeading="Views"
+          emptyMessage="No external referrals were recorded during this reporting period."
+          status={sources.status}
+          fetching={sources.isFetching}
+          rows={sourceRankingRows(sources.data ?? [])}
+          retry={() => void sources.refetch()}
+        />
+      </div>
 
       {noActivity && emptyState}
     </div>
