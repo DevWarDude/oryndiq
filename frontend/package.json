@@ -10,7 +10,8 @@
     "test:api": "tsx --test tests/api-*.test.mjs",
     "test:query": "tsx --test tests/query-client.test.ts",
     "test:auth": "tsx --test tests/auth-*.test.ts",
-    "test:sites": "tsx --test tests/sites-*.test.ts"
+    "test:sites": "tsx --test tests/sites-*.test.ts",
+    "test:analytics": "tsx --test tests/analytics-*.test.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.9",
