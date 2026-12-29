@@ -61,18 +61,7 @@ builder.Services.AddRateLimiter(options =>
         EventIngestionRateLimitPolicy.Name);
 });
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("TrackerDevelopment", policy =>
-    {
-        policy.WithOrigins(
-                "http://localhost:5500",
-                "http://127.0.0.1:5500")
-            .WithMethods("POST")
-            .WithHeaders("Content-Type", "Accept", "Origin")
-            .WithExposedHeaders("Retry-After");
-    });
-});
+builder.Services.AddOryndiqTrackerCors();
 
 var app = builder.Build();
 
@@ -85,6 +74,9 @@ if (!app.Environment.IsDevelopment())
 app.UseExceptionHandler();
 
 app.UseOryndiqAuthTransport(
+    app.Environment.IsDevelopment());
+
+app.UseOryndiqTrackerTransport(
     app.Environment.IsDevelopment());
 
 if (app.Environment.IsDevelopment())
@@ -138,37 +130,6 @@ app.MapAuthEndpoints();
 app.MapSiteEndpoints();
 app.MapEventEndpoints();
 app.MapAnalyticsEndpoints();
-
-if (app.Environment.IsDevelopment())
-{
-    var trackerPath = Path.GetFullPath(
-        Path.Combine(
-            app.Environment.ContentRootPath,
-            "..",
-            "..",
-            "tracker",
-            "dist",
-            "tracker.js"));
-
-    app.MapGet("/tracker.js", IResult (HttpContext context) =>
-    {
-        context.Response.Headers.CacheControl = "no-store";
-
-        if (!File.Exists(trackerPath))
-        {
-            return Results.NotFound(new
-            {
-                Message = "Tracking SDK has not been built."
-            });
-        }
-
-        return Results.File(
-            trackerPath,
-            contentType: "text/javascript; charset=utf-8");
-    })
-    .AllowAnonymous()
-    .ExcludeFromDescription();
-}
 
 app.Run();
 
