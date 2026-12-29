@@ -24,11 +24,9 @@ builder.Services.Configure<RouteHandlerOptions>(options =>
     options.ThrowOnBadRequest = true;
 });
 
-var connectionString = builder.Configuration
-    .GetConnectionString("OryndiqDatabase")
-    ?? throw new InvalidOperationException(
-        "Database connection string is missing."
-    );
+var connectionString = DatabaseConnectionPolicy.Resolve(
+    builder.Configuration.GetConnectionString("OryndiqDatabase"),
+    builder.Environment.IsDevelopment());
 
 builder.Services.AddDbContext<OryndiqDbContext>(options =>
     options.UseNpgsql(connectionString));

@@ -9,6 +9,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Oryndiq.Api.Infrastructure.Email;
 
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Npgsql;
+using Oryndiq.Api.Infrastructure.Persistence;
+
 namespace Oryndiq.Api.IntegrationTests.Infrastructure;
 
 internal sealed class ProductionTestFactory(
@@ -83,7 +88,11 @@ internal sealed class ProductionTestFactory(
         {
             var values = new Dictionary<string, string?>(settings)
             {
-                ["ConnectionStrings:OryndiqDatabase"] = connectionString,
+                ["ConnectionStrings:OryndiqDatabase"] =
+                        new NpgsqlConnectionStringBuilder(connectionString)
+                        {
+                            SslMode = SslMode.VerifyFull
+                        }.ConnectionString,
                 ["Authentication:EnablePublicFlows"] =
                     enabled ? "true" : "false"
             };
@@ -100,6 +109,27 @@ internal sealed class ProductionTestFactory(
 
         builder.ConfigureTestServices(services =>
         {
+            // Production integration tests use isolated local
+            // PostgreSQL rather than a deployed TLS database.
+            var testDatabase =
+                new NpgsqlConnectionStringBuilder(connectionString);
+
+            if (testDatabase.Database != "oryndiq_integration_tests")
+            {
+                throw new InvalidOperationException(
+                    "Production tests require the isolated test database.");
+            }
+
+            services.RemoveAll<
+                IDbContextOptionsConfiguration<OryndiqDbContext>>();
+
+            services.RemoveAll<DbContextOptions<OryndiqDbContext>>();
+            services.RemoveAll<DbContextOptions>();
+            services.RemoveAll<OryndiqDbContext>();
+
+            services.AddDbContext<OryndiqDbContext>(options =>
+                options.UseNpgsql(connectionString));
+
             services.RemoveAll<ITransactionalEmailSender>();
             services.AddSingleton<FakeEmailSender>();
 
