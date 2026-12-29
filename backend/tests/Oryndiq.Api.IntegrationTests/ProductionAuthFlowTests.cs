@@ -1,18 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
-using Oryndiq.Api.Infrastructure.Email;
 using Oryndiq.Api.Infrastructure.Persistence;
 using Oryndiq.Api.IntegrationTests.Infrastructure;
 using Xunit;
@@ -47,11 +39,11 @@ public sealed class ProductionAuthFlowTests
 
         try
         {
-            var settings = CreateSettings(directory);
+            var settings = ProductionTestFactory.CreateSettings(directory, Origin);
 
             // Public authentication is explicitly disabled.
             await using (var factory =
-                new ProductionFactory(connectionString, settings, false))
+                new ProductionTestFactory(connectionString, settings, false))
             {
                 using var client = CreateClient(factory);
 
@@ -80,7 +72,7 @@ public sealed class ProductionAuthFlowTests
 
             // Register and generate an email verification link.
             await using (var factory =
-                new ProductionFactory(connectionString, settings, true))
+                new ProductionTestFactory(connectionString, settings, true))
             {
                 using var client = CreateClient(factory);
 
@@ -117,7 +109,7 @@ public sealed class ProductionAuthFlowTests
 
             // Verify an outstanding link after recreating the host.
             await using (var factory =
-                new ProductionFactory(connectionString, settings, true))
+                new ProductionTestFactory(connectionString, settings, true))
             {
                 using var client = CreateClient(factory);
 
@@ -156,7 +148,7 @@ public sealed class ProductionAuthFlowTests
 
             // Verify cookie and recovery-token persistence.
             await using (var factory =
-                new ProductionFactory(connectionString, settings, true))
+                new ProductionTestFactory(connectionString, settings, true))
             {
                 using var client = CreateClient(factory);
 
@@ -247,67 +239,7 @@ public sealed class ProductionAuthFlowTests
         }
     }
 
-    private static Dictionary<string, string?> CreateSettings(
-        DirectoryInfo directory)
-    {
-        var keys = Directory.CreateDirectory(
-            Path.Combine(directory.FullName, "keys"));
-
-        var path = Path.Combine(directory.FullName, "certificate.pfx");
-        var password = Guid.NewGuid().ToString("N");
-
-        using var rsa = RSA.Create(2048);
-
-        var request = new CertificateRequest(
-            "CN=Oryndiq Test",
-            rsa,
-            HashAlgorithmName.SHA256,
-            RSASignaturePadding.Pkcs1);
-
-        request.CertificateExtensions.Add(
-            new X509KeyUsageExtension(
-                X509KeyUsageFlags.KeyEncipherment |
-                X509KeyUsageFlags.DataEncipherment,
-                true));
-
-        using var certificate = request.CreateSelfSigned(
-            DateTimeOffset.UtcNow.AddMinutes(-5),
-            DateTimeOffset.UtcNow.AddDays(1));
-
-        File.WriteAllBytes(
-            path, certificate.Export(X509ContentType.Pfx, password));
-
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(
-                keys.FullName,
-                UnixFileMode.UserRead |
-                UnixFileMode.UserWrite |
-                UnixFileMode.UserExecute);
-
-            File.SetUnixFileMode(
-                path,
-                UnixFileMode.UserRead |
-                UnixFileMode.UserWrite);
-        }
-
-        return new()
-        {
-            ["DataProtection:KeyDirectory"] = keys.FullName,
-            ["DataProtection:CertificatePath"] = path,
-            ["DataProtection:CertificatePassword"] = password,
-            ["ReverseProxy:TrustedAddress"] = "127.0.0.1",
-            ["AuthLinks:WebOrigin"] = Origin,
-            ["TransactionalEmail:Host"] = "smtp.example.test",
-            ["TransactionalEmail:Port"] = "587",
-            ["TransactionalEmail:Username"] = "test",
-            ["TransactionalEmail:Password"] = "test-only-password",
-            ["TransactionalEmail:FromAddress"] = "noreply@example.test",
-            ["TransactionalEmail:FromName"] = "Oryndiq Test"
-        };
-    }
-
-    private static HttpClient CreateClient(ProductionFactory factory)
+    private static HttpClient CreateClient(ProductionTestFactory factory)
     {
         return factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -358,7 +290,7 @@ public sealed class ProductionAuthFlowTests
     }
 
     private static (Guid UserId, string Token) ReadLink(
-        ProductionFactory factory, string prefix, string path)
+        ProductionTestFactory factory, string prefix, string path)
     {
         var sender = factory.Services
             .GetRequiredService<FakeEmailSender>();
@@ -408,43 +340,5 @@ public sealed class ProductionAuthFlowTests
             request.Headers.TryAddWithoutValidation("X-CSRF-TOKEN", csrf);
 
         return await client.SendAsync(request);
-    }
-
-    private sealed class ProductionFactory(
-        string connectionString,
-        Dictionary<string, string?> settings,
-        bool enabled)
-        : WebApplicationFactory<Program>
-    {
-        protected override IHost CreateHost(IHostBuilder builder)
-        {
-            builder.ConfigureHostConfiguration(configuration =>
-            {
-                var values = new Dictionary<string, string?>(settings)
-                {
-                    ["ConnectionStrings:OryndiqDatabase"] = connectionString,
-                    ["Authentication:EnablePublicFlows"] =
-                        enabled ? "true" : "false"
-                };
-
-                configuration.AddInMemoryCollection(values);
-            });
-
-            return base.CreateHost(builder);
-        }
-
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            builder.UseEnvironment("Production");
-
-            builder.ConfigureTestServices(services =>
-            {
-                services.RemoveAll<ITransactionalEmailSender>();
-                services.AddSingleton<FakeEmailSender>();
-
-                services.AddSingleton<ITransactionalEmailSender>(
-                    provider => provider.GetRequiredService<FakeEmailSender>());
-            });
-        }
     }
 }
