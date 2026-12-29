@@ -37,6 +37,10 @@ builder.Services.AddOryndiqDataProtection(
     builder.Configuration,
     builder.Environment.IsDevelopment());
 
+builder.Services.AddOryndiqTrustedProxy(
+    builder.Configuration,
+    builder.Environment.IsDevelopment());
+
 builder.Services.AddOryndiqAuth(builder.Environment);
 
 builder.Services.AddSingleton(new AuthEmailLinks(
@@ -65,6 +69,11 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseForwardedHeaders();
+}
 
 app.UseExceptionHandler();
 

@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { getTrustedForwardingHeaders } from "@/features/auth/trusted-forwarding";
 
 type RouteContext = {
   params: Promise<{
@@ -216,8 +217,21 @@ async function proxyRequest(
 
   upstreamUrl.search = new URL(request.url).search;
 
+  let forwardingHeaders: Record<string, string>;
+
+  try {
+    forwardingHeaders = getTrustedForwardingHeaders(
+      request.headers,
+      webOrigin,
+      process.env.NODE_ENV === "development",
+    );
+  } catch {
+    return errorResponse(503, "Trusted ingress is unavailable.");
+  }
+
   const headers = new Headers({
     Accept: "application/json",
+    ...forwardingHeaders,
   });
 
   const cookies = getAuthenticationCookies(request.headers.get("cookie"));
