@@ -18,6 +18,7 @@ public static class IngestEventEndpoint
         OryndiqDbContext db,
         HttpContext context,
         TrackerOriginPolicy originPolicy,
+        TrackerIngestionLimits limits,
         CancellationToken cancellationToken)
     {
         if (!originPolicy.TryResolve(
@@ -42,6 +43,35 @@ public static class IngestEventEndpoint
 
         var receivedAt = NormalizeTimestamp(now);
 
+        Guid? chargedSite = null;
+
+        bool TryChargeSite(Guid siteId)
+        {
+            // Internal transaction retries must not consume
+            // additional website permits.
+            if (chargedSite == siteId)
+            {
+                return true;
+            }
+
+            var retryAfter = limits.ChargeSite(siteId);
+
+            if (retryAfter is int seconds)
+            {
+                context.Response.Headers.RetryAfter =
+                    seconds.ToString(
+                        System.Globalization.CultureInfo.InvariantCulture);
+
+                context.Response.Headers.CacheControl = "no-store";
+
+                return false;
+            }
+
+            chargedSite = siteId;
+
+            return true;
+        }
+
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             try
@@ -52,6 +82,7 @@ public static class IngestEventEndpoint
                     occurredAt,
                     receivedAt,
                     requiredDomain,
+                    TryChargeSite,
                     cancellationToken);
             }
             catch (Exception exception)
@@ -85,6 +116,7 @@ public static class IngestEventEndpoint
         DateTimeOffset occurredAt,
         DateTimeOffset receivedAt,
         string? requiredDomain,
+        Func<Guid, bool> tryChargeSite,
         CancellationToken cancellationToken)
     {
         await using var transaction =
@@ -112,6 +144,17 @@ public static class IngestEventEndpoint
             {
                 Message = "Website not available."
             });
+        }
+
+        // Charge only an active, origin-matched website.
+        if (!tryChargeSite(siteId.Value))
+        {
+            return Results.Json(
+                new
+                {
+                    Message = "Website analytics rate limit exceeded."
+                },
+                statusCode: StatusCodes.Status429TooManyRequests);
         }
 
         var clientEventId =

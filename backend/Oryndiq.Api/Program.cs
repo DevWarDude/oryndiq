@@ -49,6 +49,9 @@ builder.Services.AddSingleton(new AuthEmailLinks(
 builder.Services.AddAuthRateLimiting();
 
 builder.Services.AddSingleton(
+    _ => new TrackerIngestionLimits());
+
+builder.Services.AddSingleton(
     new TrackerOriginPolicy(
         builder.Environment.IsDevelopment()));
 
@@ -98,6 +101,8 @@ app.UseCors();
 app.UseAuthentication();
 
 app.UseRateLimiter();
+
+app.UseMiddleware<TrackerConcurrencyMiddleware>();
 
 app.UseAuthorization();
 

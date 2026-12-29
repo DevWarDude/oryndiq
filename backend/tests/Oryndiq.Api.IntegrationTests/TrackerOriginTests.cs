@@ -135,6 +135,10 @@ public sealed class TrackerOriginTests
 
         var policy = new TrackerOriginPolicy(false);
 
+        using var limits = new TrackerIngestionLimits(
+            sitePermitLimit: 2,
+            concurrentLimit: 1);
+
         var request = new IngestEventRequest(
             site.PublicTrackingId,
             Guid.NewGuid(),
@@ -161,11 +165,26 @@ public sealed class TrackerOriginTests
                 db,
                 context,
                 policy,
+                limits,
                 CancellationToken.None);
 
-            return Assert
+            var status = Assert
                 .IsAssignableFrom<IStatusCodeHttpResult>(result)
                 .StatusCode;
+
+            if (status == 429)
+            {
+                Assert.True(int.TryParse(
+                    context.Response.Headers.RetryAfter.ToString(),
+                    out var seconds));
+
+                Assert.True(seconds > 0);
+                Assert.Equal(
+                    "no-store",
+                    context.Response.Headers.CacheControl.ToString());
+            }
+
+            return status;
         }
 
         Assert.Equal(403, await Ingest(null, request));
@@ -203,6 +222,19 @@ public sealed class TrackerOriginTests
         Assert.Equal(
             404,
             await Ingest("https://another.com", request));
+
+        Assert.Equal(1, await db.Events.CountAsync());
+        Assert.Equal(1, await db.Sessions.CountAsync());
+
+        // The two admitted requests exhausted this website's budget.
+        var excessEvent = request with
+        {
+            ClientEventId = Guid.NewGuid()
+        };
+
+        Assert.Equal(
+            429,
+            await Ingest("https://example.com", excessEvent));
 
         Assert.Equal(1, await db.Events.CountAsync());
         Assert.Equal(1, await db.Sessions.CountAsync());

@@ -12,8 +12,8 @@ public sealed class EventIngestionRateLimitPolicy
     public RateLimitPartition<string> GetPartition(
         HttpContext httpContext)
     {
-        var ipAddress = httpContext.Connection
-            .RemoteIpAddress?.ToString() ?? "unknown";
+        var ipAddress = TrackerIngestionLimits.ClientPartition(
+            httpContext.Connection.RemoteIpAddress);
 
         return RateLimitPartition.GetFixedWindowLimiter(
             ipAddress,
