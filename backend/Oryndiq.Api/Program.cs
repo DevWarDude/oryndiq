@@ -48,6 +48,10 @@ builder.Services.AddSingleton(new AuthEmailLinks(
     builder.Environment.IsDevelopment()));
 builder.Services.AddAuthRateLimiting();
 
+builder.Services.AddSingleton(
+    new TrackerOriginPolicy(
+        builder.Environment.IsDevelopment()));
+
 builder.Services.AddRateLimiter(options =>
 {
     options.AddPolicy<string, EventIngestionRateLimitPolicy>(

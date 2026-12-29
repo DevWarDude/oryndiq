@@ -2,6 +2,7 @@ using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Oryndiq.Api.Features.Events.Dtos;
+using Oryndiq.Api.Features.Events.Security;
 using Oryndiq.Api.Features.Events.Validation;
 using Oryndiq.Api.Features.Sessions.Services;
 using Oryndiq.Api.Infrastructure.Persistence;
@@ -15,8 +16,18 @@ public static class IngestEventEndpoint
     public static async Task<IResult> HandleAsync(
         IngestEventRequest request,
         OryndiqDbContext db,
+        HttpContext context,
+        TrackerOriginPolicy originPolicy,
         CancellationToken cancellationToken)
     {
+        if (!originPolicy.TryResolve(
+                context.Request,
+                out var requiredDomain))
+        {
+            return Results.StatusCode(
+                StatusCodes.Status403Forbidden);
+        }
+
         var now = DateTimeOffset.UtcNow;
 
         var errors = IngestEventValidator.Validate(request, now);
@@ -40,6 +51,7 @@ public static class IngestEventEndpoint
                     db,
                     occurredAt,
                     receivedAt,
+                    requiredDomain,
                     cancellationToken);
             }
             catch (Exception exception)
@@ -72,6 +84,7 @@ public static class IngestEventEndpoint
         OryndiqDbContext db,
         DateTimeOffset occurredAt,
         DateTimeOffset receivedAt,
+        string? requiredDomain,
         CancellationToken cancellationToken)
     {
         await using var transaction =
@@ -87,7 +100,9 @@ public static class IngestEventEndpoint
             .AsNoTracking()
             .Where(site =>
                 site.PublicTrackingId == trackingId &&
-                site.IsActive)
+                site.IsActive &&
+                (requiredDomain == null ||
+                    site.Domain == requiredDomain))
             .Select(site => (Guid?)site.Id)
             .SingleOrDefaultAsync(cancellationToken);
 
