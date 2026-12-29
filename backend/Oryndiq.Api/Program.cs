@@ -77,6 +77,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseExceptionHandler();
 
+app.UseOryndiqAuthTransport(
+    app.Environment.IsDevelopment());
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

@@ -9,6 +9,10 @@ public static class AuthEndpointExtensions
 {
     public static void MapAuthEndpoints(this WebApplication app)
     {
+        var publicFlowsEnabled = AuthActivation.PublicFlowsEnabled(
+            app.Configuration,
+            app.Environment.IsDevelopment());
+
         var group = app.MapGroup("/api/auth")
             .WithTags("Authentication");
 
@@ -38,7 +42,13 @@ public static class AuthEndpointExtensions
         .AllowAnonymous()
         .RequireRateLimiting(AuthRateLimiting.Csrf);
 
-        if (app.Environment.IsDevelopment())
+        group.MapPost(
+            "/logout",
+            LogoutEndpoint.HandleAsync)
+            .RequireAuthorization()
+            .AddEndpointFilter<CsrfProtectionFilter>();
+
+        if (publicFlowsEnabled)
         {
             group.MapPost(
                 "/register",
@@ -59,12 +69,6 @@ public static class AuthEndpointExtensions
                 LoginEndpoint.HandleAsync)
                 .AllowAnonymous()
                 .RequireRateLimiting(AuthRateLimiting.Login)
-                .AddEndpointFilter<CsrfProtectionFilter>();
-
-            group.MapPost(
-                "/logout",
-                LogoutEndpoint.HandleAsync)
-                .RequireAuthorization()
                 .AddEndpointFilter<CsrfProtectionFilter>();
 
             group.MapPost(
