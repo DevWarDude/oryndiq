@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Oryndiq.Api.Features.Auth.Dtos;
 using Oryndiq.Api.Features.Auth.Entities;
+using Oryndiq.Api.Features.Auth.Services;
 using Oryndiq.Api.Infrastructure.Email;
 
 namespace Oryndiq.Api.Features.Auth.Endpoints;
@@ -14,6 +15,7 @@ public static class ForgotPasswordEndpoint
         ForgotPasswordRequest request,
         UserManager<ApplicationUser> userManager,
         ITransactionalEmailSender emailSender,
+        AuthEmailLinks links,
         CancellationToken cancellationToken)
     {
         var email = request.Email?.Trim();
@@ -47,9 +49,7 @@ public static class ForgotPasswordEndpoint
             $"""
             We received a request to reset your Oryndiq password.
 
-            User ID: {user.Id}
-
-            Password reset token: {encodedToken}
+            Reset password: {links.PasswordReset(user.Id, encodedToken)}
 
             If you did not request a password reset,
             you can safely ignore this email.

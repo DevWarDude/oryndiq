@@ -15,6 +15,7 @@ public static class RegisterEndpoint
         RegisterRequest request,
         UserManager<ApplicationUser> userManager,
         ITransactionalEmailSender emailSender,
+        AuthEmailLinks links,
         CancellationToken cancellationToken)
     {
         var email = request.Email?.Trim();
@@ -91,6 +92,7 @@ public static class RegisterEndpoint
             user,
             userManager,
             emailSender,
+            links,
             cancellationToken);
 
         return RegistrationResponse();

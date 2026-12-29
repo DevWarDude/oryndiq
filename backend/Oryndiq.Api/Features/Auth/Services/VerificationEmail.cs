@@ -12,6 +12,7 @@ public static class VerificationEmail
         ApplicationUser user,
         UserManager<ApplicationUser> userManager,
         ITransactionalEmailSender emailSender,
+        AuthEmailLinks links,
         CancellationToken cancellationToken)
     {
         var token = await userManager
@@ -28,9 +29,7 @@ public static class VerificationEmail
 
             Please verify your email address.
 
-            User ID: {user.Id}
-
-            Verification token: {encodedToken}
+            Verify email: {links.Verification(user.Id, encodedToken)}
 
             If you did not request this email,
             you can ignore it.

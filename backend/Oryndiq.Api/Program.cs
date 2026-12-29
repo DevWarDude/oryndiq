@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Oryndiq.Api.Features.Auth;
+using Oryndiq.Api.Features.Auth.Services;
 using Oryndiq.Api.Features.Auth.Security;
 using Oryndiq.Api.Infrastructure.ErrorHandling;
 using Oryndiq.Api.Infrastructure.Persistence;
@@ -32,6 +33,10 @@ builder.Services.AddDbContext<OryndiqDbContext>(options =>
     options.UseNpgsql(connectionString));
 
 builder.Services.AddOryndiqAuth(builder.Environment);
+
+builder.Services.AddSingleton(new AuthEmailLinks(
+    builder.Configuration["AuthLinks:WebOrigin"],
+    builder.Environment.IsDevelopment()));
 builder.Services.AddAuthRateLimiting();
 
 builder.Services.AddRateLimiter(options =>

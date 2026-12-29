@@ -21,7 +21,9 @@ public sealed class OryndiqTestFactory(
                 new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:OryndiqDatabase"] =
-                        connectionString
+                        connectionString,
+                    ["AuthLinks:WebOrigin"] =
+                        "http://localhost:3000"
                 });
         });
 

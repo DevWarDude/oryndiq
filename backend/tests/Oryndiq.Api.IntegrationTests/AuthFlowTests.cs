@@ -71,14 +71,10 @@ public sealed class AuthFlowTests
             "Verify your Oryndiq account",
             verificationEmail.Subject);
 
-        var userId = Guid.Parse(
-            ReadEmailValue(
-                verificationEmail.Body,
-                "User ID:"));
-
-        var verificationToken = ReadEmailValue(
+        var (userId, verificationToken) = ReadEmailLink(
             verificationEmail.Body,
-            "Verification token:");
+            "Verify email:",
+            "/verify-email");
 
         // 4. Duplicate registration must not create
         // another verification email
@@ -265,12 +261,10 @@ public sealed class AuthFlowTests
 
         var verificationEmail = Assert.Single(emailSender.Messages);
 
-        var userId = Guid.Parse(
-            ReadEmailValue(verificationEmail.Body, "User ID:"));
-
-        var verificationToken = ReadEmailValue(
+        var (userId, verificationToken) = ReadEmailLink(
             verificationEmail.Body,
-            "Verification token:");
+            "Verify email:",
+            "/verify-email");
 
         // 2. Unverified accounts cannot receive reset emails
         using var unverifiedRecovery = await PostAsync(
@@ -338,9 +332,12 @@ public sealed class AuthFlowTests
         Assert.Equal(email, resetEmail.Recipient);
         Assert.Equal(2, emailSender.Messages.Count);
 
-        var resetToken = ReadEmailValue(
+        var (resetUserId, resetToken) = ReadEmailLink(
             resetEmail.Body,
-            "Password reset token:");
+            "Reset password:",
+            "/reset-password");
+
+        Assert.Equal(userId, resetUserId);
 
         // 7. Reject an invalid reset token
         using var invalidReset = await PostAsync(
@@ -466,12 +463,10 @@ public sealed class AuthFlowTests
         var verificationEmail = Assert.Single(
             emailSender.Messages);
 
-        var userId = Guid.Parse(
-            ReadEmailValue(verificationEmail.Body, "User ID:"));
-
-        var verificationToken = ReadEmailValue(
+        var (userId, verificationToken) = ReadEmailLink(
             verificationEmail.Body,
-            "Verification token:");
+            "Verify email:",
+            "/verify-email");
 
         // 2. Verify the account
         using var confirmation = await PostAsync(
@@ -691,6 +686,40 @@ public sealed class AuthFlowTests
         }
 
         return await client.SendAsync(request);
+    }
+
+    private static (Guid UserId, string Token) ReadEmailLink(
+        string body,
+        string prefix,
+        string expectedPath)
+    {
+        Assert.DoesNotContain("User ID:", body);
+        Assert.DoesNotContain("Verification token:", body);
+        Assert.DoesNotContain("Password reset token:", body);
+
+        var link = new Uri(ReadEmailValue(body, prefix));
+
+        Assert.Equal(
+            "http://localhost:3000",
+            link.GetLeftPart(UriPartial.Authority));
+
+        Assert.Equal(expectedPath, link.AbsolutePath);
+        Assert.Empty(link.Query);
+        Assert.StartsWith("#", link.Fragment);
+
+        var values = Microsoft.AspNetCore.WebUtilities
+            .QueryHelpers.ParseQuery(link.Fragment[1..]);
+
+        Assert.Equal(2, values.Count);
+        Assert.Single(values["userId"]);
+        Assert.Single(values["token"]);
+
+        var userId = Guid.Parse(values["userId"].ToString());
+        var token = values["token"].ToString();
+
+        Assert.False(string.IsNullOrWhiteSpace(token));
+
+        return (userId, token);
     }
 
     private static string ReadEmailValue(

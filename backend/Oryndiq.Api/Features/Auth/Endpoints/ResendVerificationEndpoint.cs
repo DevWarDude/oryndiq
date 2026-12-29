@@ -13,6 +13,7 @@ public static class ResendVerificationEndpoint
         ResendVerificationRequest request,
         UserManager<ApplicationUser> userManager,
         ITransactionalEmailSender emailSender,
+        AuthEmailLinks links,
         CancellationToken cancellationToken)
     {
         var email = request.Email?.Trim();
@@ -38,6 +39,7 @@ public static class ResendVerificationEndpoint
             user,
             userManager,
             emailSender,
+            links,
             cancellationToken);
 
         return GenericResponse();

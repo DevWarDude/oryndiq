@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 
 import { notifySessionChange } from "@/features/auth/session-events";
+import {
+  parseEmailLinkFragment,
+  type EmailLinkResult,
+} from "@/features/auth/email-link";
 
 import {
   ArrowRight,
@@ -75,11 +79,7 @@ const definitions: Record<AuthMode, FormDefinition> = {
     fields: ["email", "password", "confirmPassword"],
     successTitle: "Check your email",
     successDescription:
-      "Your registration request has been received. Email verification is required before signing in.",
-    successLink: {
-      href: "/verify-email",
-      label: "Verify email address",
-    },
+      "Check your inbox for a verification link before signing in.",
     links: [
       { href: "/login", label: "Already have an account? Sign in" },
       { href: "/resend-verification", label: "Resend verification email" },
@@ -88,7 +88,8 @@ const definitions: Record<AuthMode, FormDefinition> = {
 
   "verify-email": {
     title: "Verify your email",
-    description: "Enter the user ID and verification token from your email.",
+    description:
+      "Open the verification link in your email to activate your account.",
     submitLabel: "Verify email",
     fields: ["userId", "token"],
     successTitle: "Email verified",
@@ -114,11 +115,7 @@ const definitions: Record<AuthMode, FormDefinition> = {
     fields: ["email"],
     successTitle: "Request received",
     successDescription:
-      "If an unverified account exists, a verification email will be sent.",
-    successLink: {
-      href: "/verify-email",
-      label: "Verify email address",
-    },
+      "If an unverified account exists, we will send a verification link. Check your inbox.",
     links: [{ href: "/login", label: "Back to sign in" }],
   },
 
@@ -129,18 +126,13 @@ const definitions: Record<AuthMode, FormDefinition> = {
     fields: ["email"],
     successTitle: "Check your inbox",
     successDescription:
-      "If an eligible account exists, a password reset email will be sent.",
-    successLink: {
-      href: "/reset-password",
-      label: "Continue to password reset",
-    },
+      "If an eligible account exists, we will send a password reset link. Check your inbox.",
     links: [{ href: "/login", label: "Back to sign in" }],
   },
 
   "reset-password": {
     title: "Set a new password",
-    description:
-      "Use the recovery details from your email to update your password.",
+    description: "Choose a new password using the reset link in your email.",
     submitLabel: "Reset password",
     fields: ["userId", "token", "newPassword", "confirmPassword"],
     successTitle: "Password updated",
@@ -151,7 +143,7 @@ const definitions: Record<AuthMode, FormDefinition> = {
       label: "Continue to sign in",
     },
     links: [
-      { href: "/forgot-password", label: "Request a new reset token" },
+      { href: "/forgot-password", label: "Request a new reset link" },
       { href: "/login", label: "Back to sign in" },
     ],
   },
@@ -177,6 +169,7 @@ const fields: Record<AuthFieldName, FieldDefinition> = {
   password: {
     label: "Password",
     type: "password",
+    placeholder: "••••••••••••",
     autoComplete: "current-password",
     maxLength: 128,
   },
@@ -184,6 +177,7 @@ const fields: Record<AuthFieldName, FieldDefinition> = {
   confirmPassword: {
     label: "Confirm password",
     type: "password",
+    placeholder: "••••••••••••",
     autoComplete: "new-password",
     maxLength: 128,
   },
@@ -207,6 +201,7 @@ const fields: Record<AuthFieldName, FieldDefinition> = {
   newPassword: {
     label: "New password",
     type: "password",
+    placeholder: "••••••••••••",
     autoComplete: "new-password",
     maxLength: 128,
   },
@@ -223,7 +218,7 @@ function getFormError(mode: AuthMode, error: unknown): string {
       error.code !== "csrf" &&
       (mode === "verify-email" || mode === "reset-password")
     ) {
-      return "The recovery or verification details could not be validated. Check your email or request a new token.";
+      return "This link could not be verified. Check your email or request a new link.";
     }
   }
 
@@ -231,7 +226,49 @@ function getFormError(mode: AuthMode, error: unknown): string {
 }
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
+  return <AuthFormContent key={mode} mode={mode} />;
+}
+
+function AuthFormContent({ mode }: { mode: AuthMode }) {
   const definition = definitions[mode];
+
+  const isEmailLinkMode = mode === "verify-email" || mode === "reset-password";
+
+  const [emailLink, setEmailLink] = useState<EmailLinkResult | null>(null);
+
+  const credentials =
+    emailLink?.kind === "ready" ? emailLink.credentials : null;
+
+  useEffect(() => {
+    if (!isEmailLinkMode) {
+      return;
+    }
+
+    let active = true;
+
+    queueMicrotask(() => {
+      if (!active) {
+        return;
+      }
+
+      const fragment = window.location.hash;
+      const result = parseEmailLinkFragment(fragment);
+
+      if (fragment) {
+        window.history.replaceState(
+          window.history.state,
+          "",
+          window.location.pathname + window.location.search,
+        );
+      }
+
+      setEmailLink(result);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [isEmailLinkMode]);
 
   const queryClient = useQueryClient();
 
@@ -251,13 +288,20 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (submitting.current) {
+    if (submitting.current || (isEmailLinkMode && !credentials)) {
       return;
     }
 
     const form = event.currentTarget;
 
-    const result = validateAuthForm(mode, new FormData(form));
+    const formData = new FormData(form);
+
+    if (credentials) {
+      formData.set("userId", credentials.userId);
+      formData.set("token", credentials.token);
+    }
+
+    const result = validateAuthForm(mode, formData);
 
     setErrors(result.errors);
     setFormError(null);
@@ -324,6 +368,11 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
       form.reset();
       setShowPasswords({});
+
+      if (isEmailLinkMode) {
+        setEmailLink({ kind: "missing" });
+      }
+
       setSuccess(true);
     } catch (error) {
       setFormError(getFormError(mode, error));
@@ -373,6 +422,54 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     );
   }
 
+  if (isEmailLinkMode && emailLink === null) {
+    return (
+      <section role="status" className="space-y-3 py-8">
+        <h1 className="text-2xl font-bold tracking-tight">
+          Opening your link...
+        </h1>
+
+        <p className="text-sm text-muted-foreground">Getting things ready.</p>
+      </section>
+    );
+  }
+
+  if (isEmailLinkMode && !credentials) {
+    const recovery = mode === "reset-password";
+
+    return (
+      <section className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            {emailLink?.kind === "invalid"
+              ? "This link is invalid"
+              : "Open the link in your email"}
+          </h1>
+
+          <p className="mt-3 text-sm leading-7 text-muted-foreground">
+            {recovery
+              ? "Open your password reset email to continue, or request a new link."
+              : "Open your verification email to continue, or request a new link."}
+          </p>
+        </div>
+
+        <Link
+          href={recovery ? "/forgot-password" : "/resend-verification"}
+          className="flex min-h-12 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90"
+        >
+          {recovery ? "Request a new reset link" : "Resend verification email"}
+        </Link>
+
+        <Link
+          href="/login"
+          className="block text-center text-sm font-medium text-muted-foreground hover:text-foreground"
+        >
+          Back to sign in
+        </Link>
+      </section>
+    );
+  }
+
   return (
     <section>
       <header className="mb-8">
@@ -385,7 +482,11 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         </h1>
 
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          {definition.description}
+          {credentials
+            ? mode === "verify-email"
+              ? "Confirm your email address to activate your Oryndiq account."
+              : "Choose a new password to regain access to your workspace."
+            : definition.description}
         </p>
       </header>
 
@@ -406,78 +507,82 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         )}
 
         <fieldset disabled={pending} className="min-w-0 space-y-5">
-          {definition.fields.map((name) => {
-            const field = fields[name];
+          {definition.fields
+            .filter(
+              (name) => !credentials || (name !== "userId" && name !== "token"),
+            )
+            .map((name) => {
+              const field = fields[name];
 
-            const isPassword =
-              name === "password" ||
-              name === "newPassword" ||
-              name === "confirmPassword";
+              const isPassword =
+                name === "password" ||
+                name === "newPassword" ||
+                name === "confirmPassword";
 
-            const description =
-              name === "newPassword" ||
-              (name === "password" && mode === "register")
-                ? "Use between 15 and 128 characters."
-                : undefined;
+              const description =
+                name === "newPassword" ||
+                (name === "password" && mode === "register")
+                  ? "Use between 15 and 128 characters."
+                  : undefined;
 
-            return (
-              <FormField
-                key={name}
-                id={`auth-${name}`}
-                name={name}
-                label={field.label}
-                labelAction={
-                  name === "password" && mode === "login" ? (
-                    <Link
-                      href="/forgot-password"
-                      className="text-xs font-semibold text-primary hover:underline"
-                    >
-                      Forgot password?
-                    </Link>
-                  ) : undefined
-                }
-                trailing={
-                  isPassword ? (
-                    <button
-                      type="button"
-                      aria-label={
-                        showPasswords[name]
-                          ? `Hide ${field.label.toLowerCase()}`
-                          : `Show ${field.label.toLowerCase()}`
-                      }
-                      onClick={() =>
-                        setShowPasswords((previous) => ({
-                          ...previous,
-                          [name]: !previous[name],
-                        }))
-                      }
-                      className="flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
-                    >
-                      {showPasswords[name] ? (
-                        <EyeOff className="size-4" aria-hidden="true" />
-                      ) : (
-                        <Eye className="size-4" aria-hidden="true" />
-                      )}
-                    </button>
-                  ) : undefined
-                }
-                type={isPassword && showPasswords[name] ? "text" : field.type}
-                autoComplete={
-                  name === "password" && mode === "register"
-                    ? "new-password"
-                    : field.autoComplete
-                }
-                placeholder={field.placeholder}
-                maxLength={field.maxLength}
-                description={description}
-                error={errors[name]}
-                autoCapitalize="none"
-                spellCheck={false}
-                required
-                className="min-h-12 rounded-lg"
-              />
-            );
-          })}
+              return (
+                <FormField
+                  key={name}
+                  id={`auth-${name}`}
+                  name={name}
+                  label={field.label}
+                  labelAction={
+                    name === "password" && mode === "login" ? (
+                      <Link
+                        href="/forgot-password"
+                        className="text-xs font-semibold text-primary hover:underline"
+                      >
+                        Forgot password?
+                      </Link>
+                    ) : undefined
+                  }
+                  trailing={
+                    isPassword ? (
+                      <button
+                        type="button"
+                        aria-label={
+                          showPasswords[name]
+                            ? `Hide ${field.label.toLowerCase()}`
+                            : `Show ${field.label.toLowerCase()}`
+                        }
+                        onClick={() =>
+                          setShowPasswords((previous) => ({
+                            ...previous,
+                            [name]: !previous[name],
+                          }))
+                        }
+                        className="flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+                      >
+                        {showPasswords[name] ? (
+                          <EyeOff className="size-4" aria-hidden="true" />
+                        ) : (
+                          <Eye className="size-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    ) : undefined
+                  }
+                  type={isPassword && showPasswords[name] ? "text" : field.type}
+                  autoComplete={
+                    name === "password" && mode === "register"
+                      ? "new-password"
+                      : field.autoComplete
+                  }
+                  placeholder={field.placeholder}
+                  maxLength={field.maxLength}
+                  description={description}
+                  error={errors[name]}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  className="min-h-12 rounded-lg"
+                />
+              );
+            })}
         </fieldset>
 
         <Button
