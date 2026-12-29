@@ -5,6 +5,7 @@ using Oryndiq.Api.Features.Auth.Services;
 using Oryndiq.Api.Features.Auth.Security;
 using Oryndiq.Api.Infrastructure.ErrorHandling;
 using Oryndiq.Api.Infrastructure.Persistence;
+using Oryndiq.Api.Infrastructure.Security;
 using Oryndiq.Api.Features.Sites;
 using Oryndiq.Api.Features.Events;
 using Microsoft.AspNetCore.RateLimiting;
@@ -31,6 +32,10 @@ var connectionString = builder.Configuration
 
 builder.Services.AddDbContext<OryndiqDbContext>(options =>
     options.UseNpgsql(connectionString));
+
+builder.Services.AddOryndiqDataProtection(
+    builder.Configuration,
+    builder.Environment.IsDevelopment());
 
 builder.Services.AddOryndiqAuth(builder.Environment);
 
